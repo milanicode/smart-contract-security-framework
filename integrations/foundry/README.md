@@ -23,7 +23,14 @@ tests that do not exist.
 | Unit | `test_*`, revert paths `test_RevertWhen_*` | SEC-TEST-002, SEC-ACCESS-001 |
 | Fuzz | `testFuzz_*` | SEC-MATH-001 |
 | Invariant | `invariant_*` in `test/Invariants.t.sol` | SEC-TEST-003 |
-| Exploit regression | `test/exploits/*.t.sol` | SEC-TEST-004, SEC-REENT-001 |
+| Exploit regression | `test/exploits/*.t.sol` | SEC-TEST-004, SEC-REENT-001, other `*exploit*` checks |
+
+## Attack-pattern skeletons
+
+Reusable exploit-test skeletons (not DeFiHackLabs source) live in
+[`attack-patterns/`](attack-patterns/). Copy into a project’s
+`test/exploits/` during adversarial review. See that directory’s README for
+family → check ID mapping.
 
 ## Invariant handler pattern
 

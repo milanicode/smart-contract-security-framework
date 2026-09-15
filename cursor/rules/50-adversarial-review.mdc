@@ -15,6 +15,10 @@ You are now the attacker. Method: `methodology/ADVERSARIAL-ANALYSIS.md`.
   transaction ordering, flashloan-scale capital, boundary values.
 - For each target, write the attack sequence BEFORE testing it, with expected
   profit/damage. Then make it executable in `test/exploits/`.
+- Prefer starting from skeletons in the framework library
+  `integrations/foundry/attack-patterns/` (see its README for family → check
+  ID mapping). Copy into the project; do not leave `vm.skip(true)` in final
+  regressions.
 - Attack succeeds → finding: record via the matching `security-check` (runner
   assigns FND-*), keep the test as proof, report to the user immediately.
 - Attack fails → keep the test as a regression; record your attempt inventory

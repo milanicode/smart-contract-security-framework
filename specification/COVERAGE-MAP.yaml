@@ -1,0 +1,233 @@
+schema_version: '1.0'
+framework_version: 0.2.0
+owasp_sc_top10_2026:
+- id: SC01:2026
+  name: Access Control
+  check_ids:
+  - SEC-ACCESS-001
+  - SEC-ACCESS-002
+  - SEC-ACCESS-003
+  - SEC-ACCESS-004
+  - SEC-ACCESS-005
+  - SEC-ACCESS-006
+  - SEC-ACCESS-007
+  - SEC-ACCESS-008
+  - SEC-ACCESS-009
+  - SEC-GOV-001
+  - SEC-GOV-002
+  - SEC-AI-001
+  - SEC-AI-002
+- id: SC02:2026
+  name: Business Logic
+  check_ids:
+  - SEC-LOGIC-001
+  - SEC-LOGIC-002
+  - SEC-LOGIC-003
+  - SEC-LOGIC-004
+  - SEC-LOGIC-005
+  - SEC-LOGIC-006
+  - SEC-LOGIC-007
+  - SEC-LOGIC-008
+  - SEC-GOV-003
+  - SEC-GOV-004
+  - SEC-GOV-005
+  - SEC-GOV-006
+- id: SC03:2026
+  name: Price Oracle Manipulation
+  check_ids: &id002
+  - SEC-ORACLE-001
+  - SEC-ORACLE-002
+  - SEC-ORACLE-003
+  - SEC-ORACLE-004
+  - SEC-ORACLE-005
+  - SEC-ORACLE-006
+  - SEC-ORACLE-007
+- id: SC04:2026
+  name: Flash Loan–Facilitated Attacks
+  check_ids:
+  - SEC-FLASH-001
+  - SEC-FLASH-002
+  - SEC-FLASH-003
+  - SEC-FLASH-004
+  - SEC-FLASH-005
+  - SEC-ECON-001
+  - SEC-ECON-002
+  - SEC-ECON-003
+  - SEC-ECON-004
+  - SEC-ECON-005
+- id: SC05:2026
+  name: Lack of Input Validation
+  check_ids:
+  - SEC-INPUT-001
+  - SEC-INPUT-002
+  - SEC-INPUT-003
+  - SEC-INPUT-004
+  - SEC-INPUT-005
+  - SEC-INPUT-006
+  - SEC-TOKEN-001
+  - SEC-SIG-003
+- id: SC06:2026
+  name: Unchecked External Calls
+  check_ids:
+  - SEC-EXT-001
+  - SEC-EXT-002
+  - SEC-EXT-003
+  - SEC-EXT-004
+  - SEC-EXT-005
+  - SEC-EXT-006
+  - SEC-EXT-007
+- id: SC07:2026
+  name: Arithmetic Errors
+  check_ids:
+  - SEC-MATH-001
+  - SEC-MATH-003
+  - SEC-MATH-004
+  - SEC-MATH-005
+  - SEC-MATH-006
+  - SEC-MATH-007
+  - SEC-TOKEN-001
+  - SEC-TOKEN-002
+  - SEC-TOKEN-003
+- id: SC08:2026
+  name: Reentrancy Attacks
+  check_ids: &id001
+  - SEC-REENT-001
+  - SEC-REENT-002
+  - SEC-REENT-003
+  - SEC-REENT-004
+  - SEC-REENT-005
+  - SEC-REENT-006
+- id: SC09:2026
+  name: Integer Overflow and Underflow
+  check_ids:
+  - SEC-MATH-002
+  - SEC-MATH-006
+  - SEC-MATH-007
+- id: SC10:2026
+  name: Proxy & Upgradeability
+  check_ids: &id003
+  - SEC-UPGRADE-001
+  - SEC-UPGRADE-002
+  - SEC-UPGRADE-003
+  - SEC-UPGRADE-004
+  - SEC-UPGRADE-005
+  - SEC-UPGRADE-006
+  - SEC-UPGRADE-007
+defihacklabs_vectors:
+- vector: reentrancy
+  check_ids: *id001
+- vector: oracle
+  check_ids: *id002
+- vector: flashloan
+  check_ids:
+  - SEC-FLASH-001
+  - SEC-FLASH-002
+  - SEC-FLASH-003
+  - SEC-FLASH-004
+  - SEC-FLASH-005
+  - SEC-ECON-001
+- vector: access_control
+  check_ids:
+  - SEC-ACCESS-001
+  - SEC-ACCESS-002
+  - SEC-ACCESS-003
+  - SEC-ACCESS-004
+  - SEC-ACCESS-005
+  - SEC-ACCESS-006
+  - SEC-ACCESS-007
+  - SEC-ACCESS-008
+  - SEC-ACCESS-009
+- vector: governance
+  check_ids: &id004
+  - SEC-GOV-001
+  - SEC-GOV-002
+  - SEC-GOV-003
+  - SEC-GOV-004
+  - SEC-GOV-005
+  - SEC-GOV-006
+- vector: precision
+  check_ids:
+  - SEC-MATH-001
+  - SEC-MATH-003
+  - SEC-MATH-004
+  - SEC-MATH-005
+  - SEC-TOKEN-003
+- vector: callback
+  check_ids:
+  - SEC-EXT-006
+  - SEC-TOKEN-004
+  - SEC-TOKEN-005
+  - SEC-FLASH-001
+- vector: arbitrary_call
+  check_ids:
+  - SEC-INPUT-001
+  - SEC-INPUT-002
+  - SEC-INPUT-003
+  - SEC-INPUT-004
+  - SEC-INPUT-005
+  - SEC-INPUT-006
+- vector: signature
+  check_ids: &id005
+  - SEC-SIG-001
+  - SEC-SIG-002
+  - SEC-SIG-003
+  - SEC-SIG-004
+  - SEC-SIG-005
+  - SEC-SIG-006
+- vector: eip7702
+  check_ids:
+  - SEC-DELEG-001
+  - SEC-DELEG-002
+  - SEC-DELEG-003
+  - SEC-DELEG-004
+  - SEC-DELEG-005
+- vector: proxy
+  check_ids: *id003
+- vector: logic
+  check_ids:
+  - SEC-LOGIC-001
+  - SEC-LOGIC-002
+  - SEC-LOGIC-003
+  - SEC-LOGIC-004
+  - SEC-LOGIC-005
+  - SEC-LOGIC-006
+  - SEC-LOGIC-007
+  - SEC-LOGIC-008
+out_of_scope_or_partial:
+- class: private_key_theft_phishing
+  coverage: partial
+  checks:
+  - SEC-OPS-001
+  - SEC-OPS-006
+  note: Operational; not a Solidity defect. Mitigations documented via OPS/TRUST-MODEL.
+- class: ai_prompt_injection
+  coverage: out_of_scope
+  checks:
+  - SEC-AI-004
+  note: On-chain agent surface covered by AI checks; model/prompt defense is out of scope.
+- class: cex_custodial_breach
+  coverage: out_of_scope
+  checks: []
+  note: Outside smart-contract verification boundary (OWASP Alternate Top 15).
+- class: social_engineering_fake_interview
+  coverage: out_of_scope
+  checks: []
+  note: Human/process; referenced only in OPS awareness.
+honourable_mentions:
+- topic: permit_nonce_dos
+  check_ids:
+  - SEC-SIG-003
+- topic: mev_front_running
+  check_ids:
+  - SEC-ECON-002
+- topic: dos_griefing
+  check_ids:
+  - SEC-DOS-001
+  - SEC-DOS-002
+  - SEC-DOS-003
+  - SEC-DOS-004
+  - SEC-DOS-005
+- topic: governance_vectors
+  check_ids: *id004
+- topic: signature_schemes
+  check_ids: *id005
