@@ -11,6 +11,26 @@ documented here. The framework follows [Semantic Versioning](https://semver.org/
 
 Check IDs are never reused or renamed. Checks are deprecated, not deleted.
 
+## [0.2.0] - 2026-09-14
+
+### Added
+
+- Knowledge-base population (~120 active checks across 19 categories) from
+  OWASP SC Top 10 : 2026, Solodit, Trail of Bits BSC, Slither, and
+  DeFiHackLabs incident classes.
+- New categories: LOGIC, FLASH, INPUT, SIG, GOV, TOKEN, DELEG, OPS, AI.
+- New feature flags in config schema + `security-init` template
+  (`uses_governance`, `integrates_arbitrary_tokens`, `uses_erc4626`,
+  `has_agent_integration`, `supports_eip7702_callers`, and related).
+- Checklist linter: `tests/test_checklist_lint.py` (ID/category/adapter/
+  evidence-producibility integrity).
+- Attack-pattern exploit skeletons under
+  `integrations/foundry/attack-patterns/`.
+- Coverage honesty artifacts: `docs/COVERAGE.md`,
+  `specification/COVERAGE-MAP.yaml`.
+- Working corpus under `corpus/` + quarterly refresh procedure in
+  `docs/EXTENDING.md`.
+
 ## [0.1.0] - 2026-09-14
 
 ### Added

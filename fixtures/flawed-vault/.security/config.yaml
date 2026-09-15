@@ -1,5 +1,5 @@
 config_version: "1.0"
-framework_version: "0.1.0"
+framework_version: "0.2.0"
 
 project:
   name: flawed-vault
@@ -10,13 +10,25 @@ features:
   handles_ether: true
   handles_erc20: false
   handles_erc721: false
+  handles_erc1155: false
+  handles_erc777: false
   uses_oracle: false
   is_upgradeable: false
+  uses_proxy: false
   has_access_control: true
   has_economic_mechanism: false
+  has_complex_business_logic: true
   uses_external_calls: true
   uses_flashloans: false
   uses_signatures: false
+  uses_permit: false
+  uses_governance: false
+  has_timelock: false
+  integrates_arbitrary_tokens: true
+  uses_erc4626: true
+  accepts_arbitrary_calldata: false
+  has_agent_integration: false
+  supports_eip7702_callers: true
 
 policy:
   fail_on: medium

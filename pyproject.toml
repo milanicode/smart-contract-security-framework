@@ -1,6 +1,6 @@
 [project]
 name = "sfsec"
-version = "0.1.0"
+version = "0.2.0"
 description = "Deterministic tooling for the Smart Contract Security Verification Framework: evidence ledger, security checks, staleness tracking, reporting, and the final security gate."
 authors = [
     { name = "milanicode" }

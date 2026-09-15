@@ -75,11 +75,33 @@ fields are MINOR; required-field or semantic changes are MAJOR and need a
 migration note. Bump `schema_version` inside the affected schema and the
 framework `VERSION`.
 
-## Recommended knowledge sources for the next phase
+## Knowledge sources (populated in v0.2)
 
-Populate checks from current authoritative material (SWC registry successors,
-Trail of Bits' building-secure-contracts, Solodit/immunefi post-mortems,
-OpenZeppelin guidance, EIP security considerations, modern DeFi attack taxonomies).
-Each check should encode a *verifiable procedure and acceptance criteria*, not
-just a description of a vulnerability — that is what turns knowledge into
-enforcement.
+Checks are authored from:
+
+- **Tier 1:** OWASP SC Top 10 : 2026, SCWE, SCS checklists, EthTrust v3
+- **Tier 2:** Solodit (`Cyfrin/audit-checklist`), Trail of Bits
+  `building-secure-contracts`, Slither detectors
+- **Tier 3:** DeFiHackLabs incident classes (referenced by URL; not vendored),
+  industry loss reports for OPS/DELEG prioritization
+
+Working corpus notes live in `corpus/`. Coverage honesty:
+[`docs/COVERAGE.md`](COVERAGE.md) + `specification/COVERAGE-MAP.yaml`.
+
+Each check must encode a *verifiable procedure and acceptance criteria*, not
+just a vulnerability description. Run `pytest tests/test_checklist_lint.py`
+after every checklist edit.
+
+## Quarterly knowledge refresh
+
+On a quarterly cadence (or after a novel high-impact incident class):
+
+1. Refresh `corpus/` sources (Solodit JSON, DeFiHackLabs README index, OWASP
+   SCS pages, DefiLlama/Blockaid/Hacken summaries).
+2. Diff new incident vector families against `COVERAGE-MAP.yaml`.
+3. For each uncovered class: add check(s) with new `SEC-<CAT>-NNN` IDs, add an
+   attack-pattern skeleton if exploitable on-chain, and update the coverage map
+   (or an explicit out-of-scope row).
+4. Run `pytest tests/test_checklist_lint.py tests/` and bump **MINOR**
+   (`VERSION`, `pyproject.toml`, `CHANGELOG.md`).
+5. Never reuse check IDs; deprecate with `status: deprecated` instead.

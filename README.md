@@ -12,11 +12,11 @@ security state without trusting any AI.
 > **New here? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)** — a
 > plain-language overview for any developer, no blockchain background needed.
 
-> **Scope:** this is the **infrastructure phase**. The ~17 seed checks exist to
-> validate the machinery, not to be a comprehensive checklist. The security
-> knowledge base is populated in a later phase — see
-> [docs/EXTENDING.md](docs/EXTENDING.md). This is **not** a claim that any
-> contract is secure.
+> **Scope:** v0.2 includes a populated security knowledge base (~120 checks
+> across 19 categories) grounded in OWASP SC Top 10 : 2026, Solodit, and
+> DeFiHackLabs incident classes — see [docs/COVERAGE.md](docs/COVERAGE.md).
+> Passing the gate is still **not** a claim that any contract is secure; it
+> means required evidence exists for applicable checks at this commit.
 
 ## What you get
 
