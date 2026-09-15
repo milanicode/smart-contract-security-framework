@@ -5,6 +5,7 @@ description = "Deterministic tooling for the Smart Contract Security Verificatio
 authors = [
     { name = "milanicode" }
 ]
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "click>=8.5.0",
