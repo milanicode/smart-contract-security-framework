@@ -37,13 +37,25 @@ features:
   handles_ether: false
   handles_erc20: false
   handles_erc721: false
+  handles_erc1155: false
+  handles_erc777: false
   uses_oracle: false
   is_upgradeable: false
+  uses_proxy: false
   has_access_control: false
   has_economic_mechanism: false
+  has_complex_business_logic: false
   uses_external_calls: false
   uses_flashloans: false
   uses_signatures: false
+  uses_permit: false
+  uses_governance: false
+  has_timelock: false
+  integrates_arbitrary_tokens: false
+  uses_erc4626: false
+  accepts_arbitrary_calldata: false
+  has_agent_integration: false
+  supports_eip7702_callers: false
 
 policy:
   fail_on: medium

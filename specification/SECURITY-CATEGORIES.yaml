@@ -12,30 +12,160 @@ categories:
       validates, invariants are defined and linked, traceability holds,
       assumptions are documented. These make "you cannot pass without a threat
       model" a mechanical fact instead of a convention.
+    owasp_sc_top10: []
+    scwe: []
+
   REENT:
     name: Reentrancy & Call Ordering
-    description: External-call reentrancy, cross-function and cross-contract reentrancy, read-only reentrancy, checks-effects-interactions.
+    description: >
+      External-call reentrancy, cross-function and cross-contract reentrancy,
+      read-only reentrancy, checks-effects-interactions. Maps to OWASP SC08:2026.
+    owasp_sc_top10: ["SC08:2026"]
+    scwe: ["SCWE-1008"]
+
   ACCESS:
     name: Access Control & Authorization
-    description: Ownership, roles, privileged functions, initialization protection, signature-based authorization.
+    description: >
+      Ownership, roles, privileged functions, initialization protection,
+      missing modifiers, default admin exposure. Maps to OWASP SC01:2026.
+    owasp_sc_top10: ["SC01:2026"]
+    scwe: ["SCWE-1001"]
+
   MATH:
     name: Arithmetic & Accounting
-    description: Overflow/underflow semantics, rounding direction, precision loss, share/asset conversion, internal accounting identities.
+    description: >
+      Overflow/underflow semantics, rounding direction, precision loss,
+      share/asset conversion, internal accounting identities. Maps to
+      OWASP SC07:2026 and SC09:2026.
+    owasp_sc_top10: ["SC07:2026", "SC09:2026"]
+    scwe: ["SCWE-1007", "SCWE-1009"]
+
   ORACLE:
     name: Oracles & External Data
-    description: Price feed freshness and validation, manipulation resistance, TWAP usage, sequencer/uptime assumptions.
+    description: >
+      Price feed freshness and validation, manipulation resistance, TWAP usage,
+      sequencer/uptime assumptions. Maps to OWASP SC03:2026.
+    owasp_sc_top10: ["SC03:2026"]
+    scwe: ["SCWE-1003"]
+
   EXT:
     name: External Calls & Integrations
-    description: Untrusted call targets, return-value handling, token integration quirks (fee-on-transfer, rebasing, non-standard ERC20), callback surfaces.
+    description: >
+      Untrusted call targets, return-value handling, callback surfaces,
+      unsafe low-level calls. Token quirks that are not TOKEN-specific live here.
+      Maps to OWASP SC06:2026.
+    owasp_sc_top10: ["SC06:2026"]
+    scwe: ["SCWE-1006"]
+
   UPGRADE:
     name: Upgradeability & Initialization
-    description: Proxy patterns, storage layout compatibility, initializer protection, upgrade authorization and timelocks.
+    description: >
+      Proxy patterns, storage layout compatibility, initializer protection,
+      upgrade authorization and timelocks. Maps to OWASP SC10:2026.
+    owasp_sc_top10: ["SC10:2026"]
+    scwe: ["SCWE-1010"]
+
   ECON:
     name: Economic & Game-Theoretic Security
-    description: Incentive alignment, MEV/ordering exposure, flashloan-amplified attacks, liquidity and market assumptions.
+    description: >
+      Incentive alignment, MEV/ordering exposure, flashloan-amplified attacks,
+      liquidity and market assumptions. Overlaps SC04 when capital amplification
+      is the primary concern; FLASH covers flash-loan mechanics specifically.
+    owasp_sc_top10: ["SC04:2026"]
+    scwe: ["SCWE-1004"]
+
   DOS:
     name: Denial of Service & Liveness
-    description: Unbounded loops, forced failures, griefing vectors, stuck states, withdrawal liveness.
+    description: >
+      Unbounded loops, forced failures, griefing vectors, stuck states,
+      withdrawal liveness. Honourable mention in OWASP SC Top 10 : 2026.
+    owasp_sc_top10: []
+    scwe: ["SCWE-1020"]
+
   TEST:
     name: Testing & Verification Quality
-    description: Test suite health, fuzz/invariant campaign adequacy, exploit-regression coverage, coverage of security-relevant paths.
+    description: >
+      Test suite health, fuzz/invariant campaign adequacy, exploit-regression
+      coverage, coverage of security-relevant paths.
+
+  # ---- Phase 2 additions -------------------------------------------------
+  LOGIC:
+    name: Business Logic Verification
+    description: >
+      Protocol-specific economic and functional rules (lending, AMM, rewards,
+      accounting identities) that hold even when low-level checks look correct.
+      Maps to OWASP SC02:2026. Procedures emphasize requirement-linked tests,
+      not generic detectors.
+    owasp_sc_top10: ["SC02:2026"]
+    scwe: ["SCWE-1002"]
+
+  FLASH:
+    name: Flash Loan Mechanics
+    description: >
+      Flash-loan callback authentication, atomic repay invariants, and
+      same-transaction capital assumptions. Distinct from ECON (which models
+      amplification against mechanisms). Maps to OWASP SC04:2026.
+    owasp_sc_top10: ["SC04:2026"]
+    scwe: ["SCWE-1004"]
+
+  INPUT:
+    name: Input Validation & Arbitrary Call Forwarding
+    description: >
+      Validation of user/admin/cross-chain parameters; calldata forwarding;
+      untrusted external targets supplied by callers. Maps to OWASP SC05:2026.
+    owasp_sc_top10: ["SC05:2026"]
+    scwe: ["SCWE-1005"]
+
+  SIG:
+    name: Signatures, Permits & Replay
+    description: >
+      EIP-712 domain separation, permit/nonce DoS, signature malleability,
+      cross-chain/cross-contract replay, deadline enforcement. Honourable
+      mention in OWASP SC Top 10 : 2026.
+    owasp_sc_top10: []
+    scwe: ["SCWE-1030"]
+
+  GOV:
+    name: Governance & Timelocks
+    description: >
+      Proposal authentication, quorum/threshold design, flash-loan voting,
+      timelock bypass, malicious/rushed proposal paths, stale governors.
+    owasp_sc_top10: ["SC01:2026", "SC02:2026"]
+    scwe: ["SCWE-1040"]
+
+  TOKEN:
+    name: Token Integration Quirks
+    description: >
+      Fee-on-transfer, rebasing, ERC-777/1155 callbacks, ERC-4626 inflation/
+      donation/first-depositor attacks, non-standard ERC-20 return values,
+      blacklisting/pausing tokens.
+    owasp_sc_top10: ["SC05:2026", "SC06:2026", "SC07:2026"]
+    scwe: ["SCWE-1050"]
+
+  DELEG:
+    name: Delegation, EIP-7702 & Account Abstraction
+    description: >
+      EIP-7702 delegated EOAs, session keys, account-abstraction entry points,
+      and claim/drain paths that trust caller code equivalence incorrectly.
+    owasp_sc_top10: ["SC01:2026", "SC05:2026"]
+    scwe: ["SCWE-1060"]
+
+  OPS:
+    name: Operations, Keys & Deployment
+    description: >
+      Deployment procedures, key/multisig hygiene, upgrade runbooks, monitoring
+      and incident response documentation. Procedural checks (verification:
+      manual / human_review) justified by industry data showing keys/ops as a
+      dominant loss driver. Not a substitute for on-chain ACCESS checks.
+    owasp_sc_top10: []
+    scwe: []
+
+  AI:
+    name: AI-Agent On-Chain Integration Surface
+    description: >
+      Allowances, spending limits, and session-key scope for wallets or
+      contracts driven by AI agents. Covers the on-chain integration surface
+      only; prompt-injection defense of the agent itself is out of scope
+      (see COVERAGE-MAP).
+    owasp_sc_top10: ["SC01:2026"]
+    scwe: []

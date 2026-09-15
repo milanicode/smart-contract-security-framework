@@ -41,7 +41,19 @@
         "has_economic_mechanism": { "type": "boolean" },
         "uses_external_calls": { "type": "boolean" },
         "uses_flashloans": { "type": "boolean" },
-        "uses_signatures": { "type": "boolean" }
+        "uses_signatures": { "type": "boolean" },
+        "uses_governance": { "type": "boolean" },
+        "integrates_arbitrary_tokens": { "type": "boolean" },
+        "uses_erc4626": { "type": "boolean" },
+        "has_agent_integration": { "type": "boolean" },
+        "supports_eip7702_callers": { "type": "boolean" },
+        "uses_permit": { "type": "boolean" },
+        "has_timelock": { "type": "boolean" },
+        "uses_proxy": { "type": "boolean" },
+        "handles_erc1155": { "type": "boolean" },
+        "handles_erc777": { "type": "boolean" },
+        "has_complex_business_logic": { "type": "boolean" },
+        "accepts_arbitrary_calldata": { "type": "boolean" }
       }
     },
     "policy": {

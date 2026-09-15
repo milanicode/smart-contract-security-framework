@@ -1,0 +1,89 @@
+# Corpus bibliography — retrieved 2026-09-14 (Phase 2 authoring)
+
+retrieved: "2026-09-14"
+framework_phase: 2
+
+tier1:
+  - id: owasp-sc-top10-2026
+    title: "OWASP Smart Contract Top 10 : 2026"
+    url: https://scs.owasp.org/sctop10/
+    mirror: https://owasp.org/www-project-smart-contract-top-10/
+    notes: >
+      Forward-looking ranking from 2025 incident + survey data
+      (~122 smart-contract incidents, ~$905M). SC01–SC10 listed in SOURCES.
+  - id: owasp-scwe
+    title: OWASP SC Weakness Enumeration
+    url: https://scs.owasp.org/SCWE/
+  - id: owasp-scsvs
+    title: OWASP Smart Contract Security Verification Standard / checklists
+    url: https://scs.owasp.org/checklists/
+  - id: ethtrust-v3
+    title: EEA EthTrust Security Levels (v3, 2025)
+    url: https://entethalliance.org/specs/ethtrust-sl/
+    notes: S/M/Q requirement granularity informs PROC/OPS and maturity checks.
+
+tier2:
+  - id: solodit-checklist
+    title: Cyfrin / Solodit aggregated audit checklist
+    url: https://github.com/Cyfrin/audit-checklist
+    local: corpus/solodit-checklist.json
+    leaf_count: 370
+  - id: tob-bsc
+    title: Trail of Bits building-secure-contracts
+    url: https://github.com/crytic/building-secure-contracts
+  - id: slither-detectors
+    title: Slither detector registry
+    url: https://github.com/crytic/slither/wiki/Detector-Documentation
+
+tier3:
+  - id: defihacklabs
+    title: DeFiHackLabs incident PoC repository
+    url: https://github.com/SunWeb3Sec/DeFiHackLabs
+    local: corpus/defihacklabs-readme.md
+    notes: Runnable Foundry PoCs; referenced by URL only (not vendored).
+  - id: defillama-hacks
+    title: DefiLlama hacks database
+    url: https://defillama.com/hacks
+  - id: blockaid-h1-2026
+    title: Blockaid H1 2026 exploit landscape (industry reporting)
+    url: https://www.blockaid.io/
+    notes: Used for prioritization (EIP-7702, ops/key loss themes); cite in OPS/DELEG.
+  - id: hacken-q2-2026
+    title: Hacken quarterly security reports
+    url: https://hacken.io/
+    notes: Keys/ops loss share informs OPS procedural checks.
+
+owasp_top10_2026:
+  - { id: SC01:2026, name: Access Control Vulnerabilities }
+  - { id: SC02:2026, name: Business Logic Vulnerabilities }
+  - { id: SC03:2026, name: Price Oracle Manipulation }
+  - { id: SC04:2026, name: Flash Loan–Facilitated Attacks }
+  - { id: SC05:2026, name: Lack of Input Validation }
+  - { id: SC06:2026, name: Unchecked External Calls }
+  - { id: SC07:2026, name: Arithmetic Errors }
+  - { id: SC08:2026, name: Reentrancy Attacks }
+  - { id: SC09:2026, name: Integer Overflow and Underflow }
+  - { id: SC10:2026, name: Proxy & Upgradeability Vulnerabilities }
+
+honourable_mentions_2026:
+  - Permit front-running & nonce DoS
+  - Front-Running & MEV
+  - Cross-chain MEV
+  - DoS & Griefing via Gas, Loops, and State Bloat
+  - Governance-Specific Attack Vectors
+  - Cryptographic & Signature-Scheme Vulnerabilities
+
+defihacklabs_vector_families:
+  - reentrancy
+  - oracle
+  - flashloan
+  - access_control
+  - governance
+  - precision
+  - callback
+  - arbitrary_call
+  - signature
+  - eip7702
+  - proxy
+  - logic
+  - other

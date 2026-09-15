@@ -22,7 +22,7 @@ levels:
     meaning: >
       Griefing, temporary denial of service, value leakage bounded in size,
       trust assumptions stronger than documented.
-    gate_default: Fails gate under default policy (fail_on: medium).
+    gate_default: "Fails gate under default policy (fail_on: medium)."
   low:
     rank: 1
     meaning: >
