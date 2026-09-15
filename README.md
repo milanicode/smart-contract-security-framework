@@ -12,15 +12,14 @@ security state without trusting any AI.
 > **New here? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)** — a
 > plain-language overview for any developer, no blockchain background needed.
 >
-> **Just landed on v0.2?** Read
-> [docs/WHAT-IS-NEW-IN-0.2.md](docs/WHAT-IS-NEW-IN-0.2.md) — what the knowledge
-> base is, what the 19 categories mean, and what “corpus” / feature flags are
-> in everyday language.
+> **New in v0.2:** [docs/WHAT-IS-NEW-IN-0.2.md](docs/WHAT-IS-NEW-IN-0.2.md) —
+> a structured guide to the security knowledge base: glossary of concepts,
+> deliverables, and the full category reference.
 
-> **Scope:** v0.2 includes a populated security knowledge base (~120 checks
+> **Scope:** v0.2 includes a populated security knowledge base (122 checks
 > across 19 categories) grounded in OWASP SC Top 10 : 2026, Solodit, and
 > DeFiHackLabs incident classes — see
-> [docs/WHAT-IS-NEW-IN-0.2.md](docs/WHAT-IS-NEW-IN-0.2.md) (friendly) and
+> [docs/WHAT-IS-NEW-IN-0.2.md](docs/WHAT-IS-NEW-IN-0.2.md) (guide) and
 > [docs/COVERAGE.md](docs/COVERAGE.md) (matrix). Passing the gate is still
 > **not** a claim that any contract is secure; it means required evidence
 > exists for applicable checks at this commit.

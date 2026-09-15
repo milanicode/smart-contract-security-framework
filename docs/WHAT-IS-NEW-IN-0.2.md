@@ -1,164 +1,281 @@
-# What’s New in v0.2 (plain-language)
+# Framework v0.2 — The Security Knowledge Base
 
-Phase 1 built the **machinery**: ledger, gate, commands, schemas, and a small
-seed checklist to prove the system works. Phase 2 (v0.2) fills that machinery
-with a real **security checklist** — the questions the framework can force you
-to answer with evidence.
+**Audience:** developers and reviewers using the framework.
+**Prerequisite:** [HOW-IT-WORKS.md](HOW-IT-WORKS.md) (the verification machinery built in v0.1).
+**This document:** what v0.2 adds on top of that machinery, the concepts it introduces, and how it changes your workflow.
 
-Read this if you want to know what shipped and what the jargon means. For how
-the system works day to day, stay with [HOW-IT-WORKS.md](HOW-IT-WORKS.md).
+---
 
-## In one sentence
+## 1. Overview
 
-v0.2 turns “we should think about reentrancy / oracles / governance…” into
-**~120 named checks** the gate can refuse to pass until each one has proof —
-but only the ones that apply to *your* project.
+Version 0.1 delivered the verification *engine*: the evidence ledger, the
+final gate, the CLI, and a seed checklist of ~17 checks whose only purpose was
+to prove the engine worked.
 
-## What you actually got
+Version 0.2 delivers the verification *content*: a knowledge base of
+**122 checks across 19 categories**, authored from three tiers of sources:
 
-| Piece | Plain meaning |
-| ----- | ------------- |
-| **Security checklist** (`specification/SECURITY-CHECKLIST.yaml`) | The list of checks (IDs like `SEC-REENT-001`). Each one says what to prove, how, and what evidence counts. |
-| **Categories** (19 of them) | Folders for related checks — access control, oracles, math, ops, etc. |
-| **Feature flags** (in `.security/config.yaml`) | Switches that say what your project *is* (uses oracles? upgradeable? governance?). They turn whole groups of checks on or off. |
-| **Coverage map** ([COVERAGE.md](COVERAGE.md)) | An honesty sheet: which real-world attack classes we claim to cover, and which we admit we don’t. |
-| **Attack-pattern skeletons** (`integrations/foundry/attack-patterns/`) | Starter exploit tests you copy into your project when playing attacker — not finished exploits for a specific protocol. |
-| **Corpus** (`corpus/`) | Research notes and source indexes used to *write* the checklist. You don’t run this in a normal project. |
-| **Linter** (`tests/test_checklist_lint.py`) | Automatic tests that every check is runnable (no “check that requires magic evidence nobody can produce”). |
-| **Flawed-vault fixture updates** | Our demo vault’s config was updated so we can test that new check groups turn on/off correctly. |
+| Tier | Sources | Contribution |
+|------|---------|--------------|
+| 1 — Standards | OWASP Smart Contract Top 10 : 2026, SCWE, EthTrust v3 | Structure, baseline requirements, category mappings |
+| 2 — Practitioner knowledge | Solodit audit checklist, Trail of Bits *building-secure-contracts*, Slither detector registry | Breadth, remediation guidance, automated detector selection |
+| 3 — Real incidents | DeFiHackLabs incident index, 2025–26 industry loss reports | Adversarial realism, prioritization, incident references |
 
-Passing the gate still means only: *required evidence exists for applicable
-checks at this commit.* It is **not** a certificate that the contract is safe.
+The gate's guarantee is unchanged: passing means *required evidence exists for
+every applicable check at this commit* — never that the contract is secure.
 
-## Feature flags (the important day-to-day idea)
+---
 
-When you run `sfsec init`, you get a `.security/config.yaml` with a `features:`
-block. Those booleans are **feature flags**.
+## 2. Glossary
 
-Think of them as answering: *“What kind of protocol is this?”*
+Each term below is defined once, precisely, with one example. These are the
+concepts v0.2 introduces or makes central.
 
-Examples:
+### 2.1 Check
 
-- `uses_oracle: true` → oracle checks apply (price feeds, staleness, manipulation).
-- `is_upgradeable: true` → upgrade/proxy/initializer checks apply.
-- `uses_governance: true` → voting / timelock / proposal checks apply.
-- `supports_eip7702_callers: true` → checks for delegated-EOA / EIP-7702 style callers.
-- `has_agent_integration: true` → checks for AI-agent wallets (spending caps, session keys).
+**Definition:** A single verifiable security requirement, stored as a data
+entry in `specification/SECURITY-CHECKLIST.yaml`. Every check has a permanent
+ID (`SEC-<CATEGORY>-<NNN>`), a procedure (the steps that produce evidence),
+acceptance criteria, and a list of evidence types that must be present in the
+ledger before the check can be marked PASS.
 
-If a flag is `false`, those checks become **NOT_APPLICABLE** automatically.
-That’s good — a simple vault shouldn’t need governance checks.
+**Example:** `SEC-ORACLE-003` — *"Oracle heartbeat / staleness thresholds are
+enforced."* Its procedure requires (a) a written analysis of every price-feed
+read site, (b) passing Foundry tests matching `test_.*[Ss]tale`, and (c) a
+hashed capture of the reviewed source files.
 
-**Honesty rule:** don’t set a flag `false` just to skip work. If the code uses
-oracles, say so. Dishonest flags are themselves a process finding
-(`SEC-PROC-006`).
+### 2.2 Category
 
-### “Fixture flags”?
+**Definition:** A named group of related checks that partitions the check ID
+space. Categories are declared in `specification/SECURITY-CATEGORIES.yaml`;
+each maps to the OWASP SC Top 10 : 2026 entries and SCWE weakness IDs it
+covers. Category keys are permanent — never renamed or reused.
 
-The **fixture** is `fixtures/flawed-vault/` — a tiny deliberately-buggy vault
-we use to test the framework itself (not your product).
+**Example:** The `REENT` category contains all reentrancy checks
+(`SEC-REENT-001` … `SEC-REENT-006`) and maps to OWASP `SC08:2026`.
 
-“Fixture flags” just means: we turned on a few Phase 2 feature flags in that
-demo vault’s `config.yaml` (business logic, token quirks, ERC-4626, EIP-7702)
-so our tests can prove those new check groups correctly show up as applicable
-or not. You only care about **your** project’s `config.yaml`.
+### 2.3 Feature flag
 
-## Categories (what each bucket is about)
+**Definition:** A boolean in the `features:` block of a project's
+`.security/config.yaml` declaring an architectural property of that project.
+Feature flags drive **applicability**: a check whose `requires_features` list
+is not satisfied resolves to `NOT_APPLICABLE` automatically, without a ledger
+record. Setting a flag to `false` contrary to what the code does is itself a
+finding (`SEC-PROC-006`).
 
-Every check ID looks like `SEC-<CATEGORY>-<number>`. Here’s what the buckets
-mean in normal language:
+**Example:** `uses_governance: false` in a simple vault means all six `GOV`
+checks resolve to `NOT_APPLICABLE`. Setting `uses_oracle: false` while the
+code reads a Chainlink feed is a dishonest flag and fails process review.
 
-### Always / process
+### 2.4 Applicability
 
-| Code | Name | In plain words |
-| ---- | ---- | -------------- |
-| **PROC** | Process & artifacts | Did you actually write a threat model, invariants, assumptions? The gate can fail you for skipping homework. |
-| **TEST** | Testing quality | Does it compile? Do tests pass? Are there invariant/fuzz/exploit regressions? Did Slither run? |
+**Definition:** The deterministic rule deciding whether a check applies to a
+project. Evaluated by tooling from three predicates on the check:
+`always: true`, `requires_features` (all listed flags must be true), and
+`file_globs` (at least one file must match). Not applicable ⇒ the check never
+demands evidence.
 
-### Classic smart-contract risk (OWASP Top 10–aligned)
+**Example:** `SEC-DELEG-001` declares
+`requires_features: [supports_eip7702_callers]`. A project with that flag
+`false` never sees the check; a project with it `true` must produce evidence
+for it.
 
-| Code | Name | In plain words |
-| ---- | ---- | -------------- |
-| **ACCESS** | Access control | Who is allowed to call dangerous functions? Can a random wallet become admin? |
-| **LOGIC** | Business logic | Even if low-level code looks fine, does the *product* do the wrong economic thing? |
-| **ORACLE** | Oracles / prices | Can someone fake or stale a price feed and drain the protocol? |
-| **FLASH** | Flash loans | Same-transaction borrowed capital: are callbacks authenticated and repay enforced? |
-| **INPUT** | Input validation | Bad parameters, open “call this address with this data” helpers, missing bounds. |
-| **EXT** | External calls | Ignoring call failures, dangerous `delegatecall`, spoofable callbacks. |
-| **MATH** | Arithmetic & accounting | Rounding tricks, overflow, share-price inflation, precision cycling. |
-| **REENT** | Reentrancy | Attacker contract calls back mid-function and steals / desyncs state. |
-| **UPGRADE** | Proxies & upgrades | Who can upgrade? Can someone re-initialize and seize the contract? |
+### 2.5 Verification mode
 
-### Specialist surfaces (only if your features say so)
+**Definition:** The field on each check stating what kind of evidence can
+reach PASS. Three values: `automated` (deterministic tool output alone
+suffices), `hybrid` (deterministic output *and* written analysis both
+required), `manual` (analysis required, tool output optional; may additionally
+require a named human reviewer via `human_review_required`).
 
-| Code | Name | In plain words |
-| ---- | ---- | -------------- |
-| **SIG** | Signatures & permits | Replayable signatures, broken EIP-712 domains, permit nonce griefing. |
-| **GOV** | Governance | Flashloan votes, malicious proposals, timelock bypasses. |
-| **TOKEN** | Weird tokens | Fee-on-transfer, rebasing, ERC-4626 donation attacks, ERC-777/1155 hooks. |
-| **DELEG** | EIP-7702 / delegation | Code that assumes “EOA = safe human” when the account can temporarily run attacker code. |
-| **ECON** | Economic / MEV | Incentive and market attacks that aren’t a single missing `require`. |
-| **DOS** | Denial of service | Unbounded loops, push-payments that let one user brick everyone else. |
+**Example:** `SEC-TEST-001` (*project compiles*) is `automated` — a clean
+`forge build` is enough. `SEC-ECON-001` (*flashloan manipulation analyzed*) is
+`manual` with `human_review_required: true` — no tool can judge economic
+reasoning, so a named human must accept the analysis.
 
-### Ops and AI (honest about real-world losses)
+### 2.6 Coverage map
 
-| Code | Name | In plain words |
-| ---- | ---- | -------------- |
-| **OPS** | Operations & keys | Multisig custody, deploy records, monitoring, incident contacts. Mostly **human-reviewed docs**, because stolen keys aren’t fixed by a Solidity tweak. |
-| **AI** | AI-agent on-chain surface | If an AI agent can spend from a wallet/contract: caps, session-key scope, no admin escalation. **Prompt-injection defense of the AI itself is out of scope** (we say so in the coverage map). |
+**Definition:** The pair of artifacts — `docs/COVERAGE.md` (readable) and
+`specification/COVERAGE-MAP.yaml` (machine-readable) — that maps every OWASP
+SC Top 10 : 2026 entry and every major incident vector family to the check IDs
+addressing it, **or** to an explicit out-of-scope statement. Its purpose is to
+make coverage gaps visible instead of implied.
 
-Rough counts today: about **122 checks** total, spread across those 19
-categories (ACCESS/LOGIC/TOKEN are among the largest).
+**Example:** `SC03:2026` (Price Oracle Manipulation) maps to
+`SEC-ORACLE-001` … `SEC-ORACLE-007`. Private-key phishing maps to *partial
+coverage* — procedural `OPS` checks only — because it is not a Solidity defect.
 
-## What is the “corpus”?
+### 2.7 Attack pattern
 
-**Corpus = the homework pile used to write the checklist**, not something you
-install into your dapp.
+**Definition:** A reusable Foundry exploit-test skeleton in
+`integrations/foundry/attack-patterns/`, one per major attack family. Each is
+an original template (not vendored incident code) that a developer or agent
+copies into a project's `test/exploits/`, wires to the real contracts, and
+turns into an executable attack. Referenced by the exploit-oriented checks and
+by the adversarial-review rule.
 
-Inside `corpus/` you’ll find things like:
+**Example:** `Erc4626Donation.t.sol` sketches the donation/first-depositor
+inflation attack against a vault: donate underlying, deposit 1 wei, let a
+victim deposit, redeem — then assert the attacker's profit is zero.
 
-- a copy/index of Solodit’s audit questions,
-- notes from OWASP Smart Contract Top 10 : 2026,
-- a parsed list of DeFiHackLabs incident titles,
+### 2.8 Exploit regression
 
-…so future maintainers can refresh the knowledge base without starting from
-zero. Day-to-day developers and agents use the **checklist**, **coverage map**,
-and **attack-pattern skeletons** — not the corpus folder.
+**Definition:** An attack test that is kept permanently in `test/exploits/`
+after the vulnerability it demonstrates is fixed. It asserts the attack
+*fails*, so any future code change that reintroduces the bug turns the suite
+red. Several checks require a non-empty exploit-regression suite as evidence.
 
-## Attack-pattern library (practical)
+**Example:** The flawed-vault fixture's `test/exploits/Reentrancy.t.sol`
+drains the vulnerable vault; after the fix is applied, the same test proves
+the drain no longer works and stays in the tree as a regression.
 
-When the workflow says “be the attacker,” don’t invent a blank test from
-scratch every time. Copy a skeleton from
-`integrations/foundry/attack-patterns/` into your project’s `test/exploits/`,
-wire it to *your* contracts, and try the strongest attack you can.
+### 2.9 Corpus
 
-If the attack succeeds → finding.  
-If it fails after a fix → keep it forever as a regression test.
+**Definition:** The `corpus/` directory: normalized research material
+(source indexes, flattened checklists, parsed incident lists, a bibliography
+in `SOURCES.yaml`) used to *author* the knowledge base. It is maintainer
+input, not runtime input — no command reads it, and target projects never
+interact with it.
 
-## Coverage honesty
+**Example:** `corpus/solodit-flat.yaml` flattens the 370 Solodit audit
+questions into one list with IDs and remediation text, which the authoring
+pass distilled into schema-conforming checks.
 
-We map famous risk lists (OWASP SC Top 10 : 2026, DeFiHackLabs-style vector
-families) to check IDs in [COVERAGE.md](COVERAGE.md).
+### 2.10 Checklist linter
 
-We also list what we **don’t** fully cover in code — for example private-key
-phishing (OPS docs only) or AI prompt injection (declared out of scope).
-Hiding gaps would violate the same honesty rule as the gate.
+**Definition:** The test module `tests/test_checklist_lint.py`, which enforces
+structural integrity of the knowledge base itself: unique IDs, category and
+severity registration, registered adapters on every automated step,
+**evidence producibility** (every `required_evidence` type must be producible
+by some procedure step), non-trivial staleness globs, references on all
+non-process checks, and human-review consistency for high-severity manual
+checks.
 
-## What changed for *you* as a developer
+**Example:** A check requiring `exploit_test` evidence whose procedure
+contains no `forge_test` step with that evidence type fails
+`test_evidence_producible` — the checklist cannot demand evidence nobody can
+produce.
 
-1. After `sfsec init`, fill **feature flags** honestly in `.security/config.yaml`.
-2. Run `sfsec status` — you’ll see far more checks than in v0.1; many will be
-   `NOT_APPLICABLE` if flags are off.
-3. For applicable checks, produce evidence the same way as Phase 1
-   (`sfsec check …`, tests, Slither, analysis notes, human review where required).
-4. Use attack-pattern skeletons during adversarial review.
-5. Ignore `corpus/` unless you’re extending the framework’s knowledge base
-   ([EXTENDING.md](EXTENDING.md)).
+### 2.11 Fixture
 
-## Going deeper
+**Definition:** `fixtures/flawed-vault/` — a deliberately vulnerable vault
+project inside the framework repository, used exclusively by the framework's
+own test suite to prove enforcement (checks FAIL on the flawed code, PASS on
+the fixed patch). It is not a template for user projects.
 
-- [HOW-IT-WORKS.md](HOW-IT-WORKS.md) — how the whole system works
-- [COVERAGE.md](COVERAGE.md) — Top 10 / incident coverage matrix
-- [EXTENDING.md](EXTENDING.md) — how to add checks; quarterly refresh
-- [USAGE.md](USAGE.md) — commands
-- `specification/SECURITY-CATEGORIES.yaml` — full category registry
-- `specification/SECURITY-CHECKLIST.yaml` — every check definition
+**Example:** In v0.2 the fixture's `config.yaml` enables
+`has_complex_business_logic`, `integrates_arbitrary_tokens`, `uses_erc4626`,
+and `supports_eip7702_callers`, so tests can verify that the corresponding new
+check groups resolve as applicable while disabled groups (e.g. `GOV`, `AI`)
+resolve as `NOT_APPLICABLE`.
+
+---
+
+## 3. Deliverables
+
+Everything v0.2 added, by artifact:
+
+| Artifact | Location | Content |
+|----------|----------|---------|
+| Security checklist | `specification/SECURITY-CHECKLIST.yaml` | 122 checks (105 new + 17 seed), each with procedure, acceptance criteria, required evidence, severity, applicability, references |
+| Category registry | `specification/SECURITY-CATEGORIES.yaml` | 19 categories with OWASP/SCWE mappings (9 new: LOGIC, FLASH, INPUT, SIG, GOV, TOKEN, DELEG, OPS, AI) |
+| Feature flags | `schemas/config.schema.json`, `security-init` template | 13 new flags (governance, tokens, ERC-4626, EIP-7702, AI-agent, and related) |
+| Coverage map | `docs/COVERAGE.md`, `specification/COVERAGE-MAP.yaml` | Top 10 : 2026 and incident-vector → check ID mapping, with explicit out-of-scope entries |
+| Attack-pattern library | `integrations/foundry/attack-patterns/` | 13 exploit-test skeletons + README with family → check mapping |
+| Checklist linter | `tests/test_checklist_lint.py` | 10 structural-integrity tests over the knowledge base |
+| Corpus | `corpus/` | Source bibliography and normalized indexes (Solodit, OWASP, DeFiHackLabs) |
+| Refresh procedure | `docs/EXTENDING.md` | Quarterly knowledge-refresh process |
+| Fixture update | `fixtures/flawed-vault/.security/config.yaml` | New flags enabled for applicability testing |
+| Release metadata | `VERSION`, `CHANGELOG.md`, `pyproject.toml` | 0.1.0 → 0.2.0 (MINOR: data only, no engine or schema-breaking changes) |
+
+Validation: the full test suite (42 tests — enforcement, integration, linter,
+applicability) passes.
+
+---
+
+## 4. Category reference
+
+Check IDs follow `SEC-<CATEGORY>-<NNN>`. Grouped by role:
+
+### 4.1 Process and quality (always applicable)
+
+| Category | Name | Scope | Checks |
+|----------|------|-------|--------|
+| `PROC` | Process & Artifacts | Threat model, invariants, traceability, assumptions, honest feature flags | 6 |
+| `TEST` | Testing & Verification Quality | Compilation, suite health, fuzz/invariant campaigns, exploit regressions, static analysis | 8 |
+
+### 4.2 Core risk categories (OWASP Top 10 : 2026 aligned)
+
+| Category | Name | Scope | OWASP | Checks |
+|----------|------|-------|-------|--------|
+| `ACCESS` | Access Control & Authorization | Roles, privileged functions, initialization protection, pause authority | SC01 | 9 |
+| `LOGIC` | Business Logic Verification | Accounting identities, state machines, reward/claim correctness, spec conformance | SC02 | 8 |
+| `ORACLE` | Oracles & External Data | Feed validation, staleness, spot-price manipulation resistance, decimal normalization | SC03 | 7 |
+| `FLASH` | Flash Loan Mechanics | Callback authentication, atomic repay, same-transaction price reads | SC04 | 5 |
+| `INPUT` | Input Validation & Call Forwarding | Address/numeric/array validation, arbitrary calldata forwarding | SC05 | 6 |
+| `EXT` | External Calls & Integrations | Unchecked call results, delegatecall targets, callback spoofing, gas stipends | SC06 | 7 |
+| `MATH` | Arithmetic & Accounting | Rounding direction, donation/inflation attacks, precision cycling, overflow | SC07, SC09 | 7 |
+| `REENT` | Reentrancy & Call Ordering | Classic, cross-function, read-only, and token-hook reentrancy | SC08 | 6 |
+| `UPGRADE` | Upgradeability & Initialization | Upgrade authority, storage layout, initializer protection, proxy admin separation | SC10 | 7 |
+
+### 4.3 Specialist surfaces (feature-flag gated)
+
+| Category | Name | Scope | Gating flag(s) | Checks |
+|----------|------|-------|----------------|--------|
+| `SIG` | Signatures, Permits & Replay | EIP-712 domains, nonces, deadlines, malleability, permit front-running | `uses_signatures`, `uses_permit` | 6 |
+| `GOV` | Governance & Timelocks | Proposal authentication, flashloan voting, timelock bypass, quorum sanity | `uses_governance`, `has_timelock` | 6 |
+| `TOKEN` | Token Integration Quirks | Fee-on-transfer, rebasing, ERC-4626 inflation, ERC-777/1155 hooks, non-standard returns | `integrates_arbitrary_tokens`, `uses_erc4626`, `handles_erc777`, `handles_erc1155` | 8 |
+| `DELEG` | Delegation & EIP-7702 | Delegated-EOA authorization, claim-path drains, account-abstraction entry points | `supports_eip7702_callers` | 5 |
+| `ECON` | Economic & Game-Theoretic Security | Flashloan amplification, MEV exposure, thin-liquidity behavior, incentive compatibility | `has_economic_mechanism` | 5 |
+| `DOS` | Denial of Service & Liveness | Unbounded loops, push-payment griefing, pagination, stuck states | (mostly glob-based) | 5 |
+
+### 4.4 Operational and AI surfaces
+
+| Category | Name | Scope | Verification | Checks |
+|----------|------|-------|--------------|--------|
+| `OPS` | Operations, Keys & Deployment | Key custody, deployment records, monitoring, incident response, dependency pins | `manual` + human review (operational risk is not testable in Solidity) | 6 |
+| `AI` | AI-Agent On-Chain Integration | Allowance caps, session-key scope, role isolation, circuit breakers for agent-operated wallets | mixed; prompt-injection defense declared out of scope | 5 |
+
+---
+
+## 5. Workflow changes in practice
+
+The v0.1 workflow (init → threat model → invariants → verify → adversarial
+review → gate) is unchanged. Within it, v0.2 changes four things:
+
+1. **Configure feature flags first.** After `sfsec init`, set every flag in
+   `.security/config.yaml` to match the code truthfully. This determines
+   which of the 122 checks your project must answer.
+
+2. **Expect a larger status board.** `sfsec status` now lists every
+   applicable check; feature-gated groups appear or disappear with the flags.
+   `NOT_APPLICABLE` is a correct outcome, not a shortcut.
+
+3. **Start adversarial work from the attack-pattern library.** During
+   `@50-adversarial-review`, copy the applicable skeletons from
+   `integrations/foundry/attack-patterns/` into `test/exploits/` instead of
+   writing attack tests from a blank file. Remove `vm.skip(true)` once wired.
+
+4. **Consult the coverage map for scope questions.** When asked "does this
+   framework cover X?", the answer — including honest gaps — is in
+   [COVERAGE.md](COVERAGE.md).
+
+Maintainers additionally follow the quarterly refresh procedure in
+[EXTENDING.md](EXTENDING.md): update `corpus/`, diff new incident classes
+against the coverage map, append checks (never reuse IDs), and bump the MINOR
+version.
+
+---
+
+## 6. Reference index
+
+| Topic | Document |
+|-------|----------|
+| Verification machinery (engine) | [HOW-IT-WORKS.md](HOW-IT-WORKS.md) |
+| Coverage matrix and out-of-scope list | [COVERAGE.md](COVERAGE.md) |
+| Adding checks; refresh procedure | [EXTENDING.md](EXTENDING.md) |
+| Daily commands | [USAGE.md](USAGE.md) |
+| Category registry (source of truth) | `specification/SECURITY-CATEGORIES.yaml` |
+| All check definitions | `specification/SECURITY-CHECKLIST.yaml` |
+| Machine-readable coverage | `specification/COVERAGE-MAP.yaml` |
+| Attack-pattern index | `integrations/foundry/attack-patterns/README.md` |

@@ -109,8 +109,8 @@ of it lives in files and git rather than in any one assistant's memory.
 
 ## Going deeper
 
-- [WHAT-IS-NEW-IN-0.2.md](WHAT-IS-NEW-IN-0.2.md) — plain-language tour of the
-  knowledge base, categories, and feature flags
+- [WHAT-IS-NEW-IN-0.2.md](WHAT-IS-NEW-IN-0.2.md) — the v0.2 knowledge base:
+  glossary, deliverables, and category reference
 - [ARCHITECTURE.md](ARCHITECTURE.md) — design decisions, guarantees, self-review
 - [USAGE.md](USAGE.md) — day-to-day commands
 - [INSTALLATION.md](INSTALLATION.md) — setup
