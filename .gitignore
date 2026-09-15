@@ -1,16 +1,50 @@
-# Python
+# Python / tooling
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 .venv/
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 dist/
+build/
+*.egg-info/
+.eggs/
 
-# Foundry (fixture builds)
+# Foundry (fixture / target builds)
 fixtures/**/out/
 fixtures/**/cache/
 fixtures/**/broadcast/
+out/
+cache/
+broadcast/
+
+# Framework runtime artifacts (generated in *target* projects; keep
+# fixtures' intentional .security/ sources tracked, but never evidence)
+.security/ledger/
+.security/evidence/
+**/slither.json
+**/results.sarif
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets/
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
 
 # Local scratch
 *.log
 .tmp/
+.sfsec-framework/
