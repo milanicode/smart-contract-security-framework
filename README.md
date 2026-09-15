@@ -11,12 +11,19 @@ security state without trusting any AI.
 
 > **New here? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)** — a
 > plain-language overview for any developer, no blockchain background needed.
+>
+> **Just landed on v0.2?** Read
+> [docs/WHAT-IS-NEW-IN-0.2.md](docs/WHAT-IS-NEW-IN-0.2.md) — what the knowledge
+> base is, what the 19 categories mean, and what “corpus” / feature flags are
+> in everyday language.
 
 > **Scope:** v0.2 includes a populated security knowledge base (~120 checks
 > across 19 categories) grounded in OWASP SC Top 10 : 2026, Solodit, and
-> DeFiHackLabs incident classes — see [docs/COVERAGE.md](docs/COVERAGE.md).
-> Passing the gate is still **not** a claim that any contract is secure; it
-> means required evidence exists for applicable checks at this commit.
+> DeFiHackLabs incident classes — see
+> [docs/WHAT-IS-NEW-IN-0.2.md](docs/WHAT-IS-NEW-IN-0.2.md) (friendly) and
+> [docs/COVERAGE.md](docs/COVERAGE.md) (matrix). Passing the gate is still
+> **not** a claim that any contract is secure; it means required evidence
+> exists for applicable checks at this commit.
 
 ## What you get
 
@@ -66,7 +73,9 @@ tooling/bin/     Layer D — security-* command wrappers
 integrations/    Foundry, static-analysis, and CI integration
 fixtures/        A flawed project + fixed patch for enforcement testing
 tests/           Framework self-tests (hermetic + integration)
-docs/            HOW-IT-WORKS, ARCHITECTURE, INSTALLATION, USAGE, EXTENDING, COMPATIBILITY
+docs/            HOW-IT-WORKS, WHAT-IS-NEW-IN-0.2, ARCHITECTURE, INSTALLATION,
+                 USAGE, EXTENDING, COVERAGE, COMPATIBILITY
+corpus/          Research indexes used to author the checklist (not runtime)
 ```
 
 ## Guarantees
@@ -81,9 +90,11 @@ them are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#architectural-self-revie
 | Audience | Start with |
 | -------- | ---------- |
 | Any developer | [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) |
+| What v0.2 added | [docs/WHAT-IS-NEW-IN-0.2.md](docs/WHAT-IS-NEW-IN-0.2.md) |
 | Setting up | [docs/INSTALLATION.md](docs/INSTALLATION.md) |
 | Using it | [docs/USAGE.md](docs/USAGE.md) |
+| Coverage honesty | [docs/COVERAGE.md](docs/COVERAGE.md) |
 | Designing/auditing it | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| Adding the knowledge base | [docs/EXTENDING.md](docs/EXTENDING.md) |
+| Extending the checklist | [docs/EXTENDING.md](docs/EXTENDING.md) |
 | Upgrades over time | [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) |
 | AI agents | [AGENTS.md](AGENTS.md) |
