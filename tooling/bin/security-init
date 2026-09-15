@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Thin wrapper: runs the sfsec CLI from the framework's locked environment,
+# regardless of the caller's working directory (usually a target project).
+set -euo pipefail
+FRAMEWORK_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+exec uv run --project "$FRAMEWORK_ROOT" sfsec init "$@"

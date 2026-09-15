@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sfsec.dev/schemas/invariants.schema.json",
+  "title": "Protocol Invariants",
+  "description": "Schema for .security/invariants.yaml. Each invariant is a property that must hold at all times, linked backward to security requirements and forward to concrete tests. The traceability validator enforces: THREAT -> REQUIREMENT -> INVARIANT -> TEST -> EVIDENCE.",
+  "type": "object",
+  "required": ["schema_version", "invariants"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "type": "string", "pattern": "^\\d+\\.\\d+$" },
+    "invariants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "statement", "requirements", "scope", "tests"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Stable identifier, never reused.",
+            "type": "string",
+            "pattern": "^INV-\\d{3}$"
+          },
+          "statement": {
+            "description": "The property in precise prose, plus optionally a formal expression.",
+            "type": "string",
+            "minLength": 10
+          },
+          "expression": {
+            "description": "Optional formal/pseudo-code form, e.g. 'address(vault).balance >= sum(deposits)'.",
+            "type": ["string", "null"]
+          },
+          "requirements": {
+            "description": "Security requirements (REQ ids) this invariant realizes.",
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "pattern": "^REQ-\\d{3}$" }
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "contracts": {
+                "description": "Contract source paths this invariant constrains.",
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "functions": {
+                "description": "Function signatures most relevant to the invariant.",
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
+          },
+          "tests": {
+            "description": "Concrete tests that exercise this invariant. 'kind' distinguishes single-scenario unit tests from randomized fuzz and stateful invariant campaigns. Empty tests array = invariant is declared but unverified; traceability validation fails at or above the configured severity.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["kind", "path", "identifier"],
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": ["unit", "fuzz", "invariant", "exploit_regression"]
+                },
+                "path": {
+                  "description": "Test file path relative to project root.",
+                  "type": "string"
+                },
+                "identifier": {
+                  "description": "Test function or contract, e.g. 'invariant_solvency' or 'VaultTest.test_withdraw_insufficient'.",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "findings": {
+            "description": "Findings historically associated with violations of this invariant.",
+            "type": "array",
+            "items": { "type": "string", "pattern": "^FND-\\d{3,}$" }
+          }
+        }
+      }
+    }
+  }
+}

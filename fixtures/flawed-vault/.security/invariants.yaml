@@ -1,0 +1,31 @@
+schema_version: "1.0"
+
+invariants:
+  - id: INV-001
+    statement: The vault's ETH balance always covers the sum of all recorded deposits.
+    expression: "address(vault).balance >= vault.totalDeposits()"
+    requirements: [REQ-001]
+    scope:
+      contracts: [src/Vault.sol]
+      functions: ["deposit()", "withdraw(uint256)"]
+    tests:
+      - kind: invariant
+        path: test/Invariants.t.sol
+        identifier: invariant_solvency
+      - kind: exploit_regression
+        path: test/exploits/Reentrancy.t.sol
+        identifier: test_reentrancy_attack_fails
+  - id: INV-002
+    statement: Pause state changes only through owner-authorized calls.
+    expression: "paused flips only via pause()/unpause() guarded by onlyOwner"
+    requirements: [REQ-002]
+    scope:
+      contracts: [src/Vault.sol]
+      functions: ["pause()", "unpause()"]
+    tests:
+      - kind: unit
+        path: test/Vault.t.sol
+        identifier: test_RevertWhen_pause_unauthorized_access
+      - kind: unit
+        path: test/Vault.t.sol
+        identifier: test_RevertWhen_unpause_unauthorized_access

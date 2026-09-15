@@ -1,0 +1,36 @@
+# Severity model. A check's severity is the worst plausible impact of the
+# weakness the check exists to detect — not the likelihood. Severity drives
+# gate policy (policy.fail_on, allow_blocked_below, min_traceability_severity).
+
+schema_version: "1.0"
+
+levels:
+  critical:
+    rank: 4
+    meaning: >
+      Direct loss or freezing of user funds, unauthorized minting, total loss of
+      control of the system, or a broken core accounting identity.
+    gate_default: Non-PASS never tolerated. BLOCKED never tolerated.
+  high:
+    rank: 3
+    meaning: >
+      Conditional loss of funds, privilege escalation, broken access control on
+      sensitive operations, oracle manipulation with material impact.
+    gate_default: Non-PASS never tolerated by default policy.
+  medium:
+    rank: 2
+    meaning: >
+      Griefing, temporary denial of service, value leakage bounded in size,
+      trust assumptions stronger than documented.
+    gate_default: Fails gate under default policy (fail_on: medium).
+  low:
+    rank: 1
+    meaning: >
+      Defense-in-depth gaps, best-practice deviations with no direct exploit
+      path identified.
+    gate_default: Tolerated by default policy; visible in every report.
+  informational:
+    rank: 0
+    meaning: >
+      Observations, documentation gaps, code quality notes.
+    gate_default: Never gates; always reported.

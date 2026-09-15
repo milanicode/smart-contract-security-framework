@@ -1,0 +1,118 @@
+# Status model: exact semantics of verification states.
+# This file is normative. Tooling (sfsec) implements these rules mechanically;
+# this document is the human-readable contract they implement.
+#
+# Global axioms (enforced by the runner and re-enforced independently by the gate):
+#   1. UNVERIFIED is the default state of every applicable check. No record = UNVERIFIED.
+#   2. UNVERIFIED != PASS. BLOCKED != PASS. No evidence != PASS.
+#   3. "Tests pass" != security PASS: a green test run is ONE evidence item for
+#      specific checks, never a global result.
+#   4. "Static analysis clean" != security PASS: same rule.
+#   5. Status can only be produced by the sfsec runner writing a ledger record.
+#      Hand-edited records break the hash chain and fail the gate (E008).
+#   6. Evidence is bound to a commit. Relevant source changes after verification
+#      make the evidence STALE; a stale PASS gates as UNVERIFIED.
+#   7. An AI agent's statement that it performed a check is never evidence.
+
+schema_version: "1.0"
+
+statuses:
+  PASS:
+    meaning: >
+      Every acceptance criterion of the check was satisfied, demonstrated by the
+      full set of required evidence, at a specific clean commit.
+    requires:
+      - All required_evidence types of the check are present in the record.
+      - Every deterministic evidence item has command, exit code, tool version,
+        and hashed artifacts, and satisfies the adapter's acceptance evaluation.
+      - For verification=hybrid: at least one analysis-class evidence item with
+        a named author, in addition to the deterministic items.
+      - For verification=manual or human_review_required=true: a
+        human_review_note evidence item with a named human reviewer.
+      - Working tree clean at verification time (unless policy.allow_dirty_evidence).
+      - No dependency check (depends_on) is FAIL or BLOCKED.
+    gate_behavior: >
+      Counts as PASS only while non-stale; recomputed from evidence, never taken
+      from the record label alone.
+
+  FAIL:
+    meaning: >
+      At least one acceptance criterion is demonstrably violated. FAIL is a
+      positive result: the framework worked and found a problem.
+    requires:
+      - Evidence demonstrating the violation (failing test, exploit test,
+        analyzer finding, source reference).
+      - At least one linked finding ID (FND-NNN).
+    gate_behavior: >
+      Any FAIL at or above policy.fail_on severity fails the gate (E003) until a
+      newer record for the same check reaches PASS/NOT_APPLICABLE at a commit
+      where the finding is resolved.
+
+  NOT_APPLICABLE:
+    meaning: >
+      The check's subject does not exist in this project (e.g. an upgradeability
+      check on a non-upgradeable system).
+    requires:
+      - Explicit written justification referencing applicability predicates or
+        concrete project facts.
+    gate_behavior: >
+      The gate re-evaluates the check's applicability predicates itself. If
+      predicates say the check applies (e.g. features.is_upgradeable=true), an
+      N/A record is a contradiction and fails the gate (E011). Derived N/A
+      (predicates evaluate false) needs no record and no justification.
+
+  BLOCKED:
+    meaning: >
+      Verification was attempted but cannot proceed for an identified external
+      reason (missing tool, missing dependency, requires human input).
+    requires:
+      - Machine-readable reason_code plus free-text detail.
+    gate_behavior: >
+      BLOCKED never gates as PASS. It is tolerated only when ALL of these hold:
+      the check declares blocking_allowed=true, the check's severity is below
+      policy.allow_blocked_below, and the policy sets that level. Otherwise E004.
+
+  UNVERIFIED:
+    meaning: >
+      Nothing trustworthy is known about this check at the current commit:
+      never attempted, attempt incomplete, or prior evidence went stale.
+    requires:
+      - When recorded explicitly, a `missing` list stating exactly which
+        evidence or actions are absent.
+    gate_behavior: >
+      Any applicable check that is UNVERIFIED (including stale-PASS) at or above
+      policy.fail_on severity fails the gate (E005 / E007).
+
+# Legal transitions. Transitions happen only by appending a NEW record
+# (records are immutable); "transition" = latest record supersedes older ones.
+transitions:
+  - from: UNVERIFIED
+    to: [PASS, FAIL, NOT_APPLICABLE, BLOCKED, UNVERIFIED]
+  - from: BLOCKED
+    to: [PASS, FAIL, NOT_APPLICABLE, BLOCKED, UNVERIFIED]
+    note: BLOCKED -> PASS requires the full PASS evidence set; the block reason disappearing is not itself evidence.
+  - from: FAIL
+    to: [PASS, FAIL, BLOCKED, UNVERIFIED]
+    note: >
+      FAIL -> PASS additionally requires that every finding linked to the FAIL
+      is resolved, and resolution evidence must include an exploit-regression
+      test where the finding was exploitable.
+  - from: PASS
+    to: [PASS, FAIL, BLOCKED, UNVERIFIED]
+    note: PASS decays to UNVERIFIED automatically via staleness; no record needed.
+  - from: NOT_APPLICABLE
+    to: [PASS, FAIL, NOT_APPLICABLE, BLOCKED, UNVERIFIED]
+    note: Feature flags changing (e.g. project becomes upgradeable) re-activates applicability automatically.
+
+# Definition of "security verification complete" (the ONLY definition):
+# security-check-final exits 0, meaning ALL of the following hold at HEAD:
+#   - ledger schema-valid, hash chain intact, commits known to the repository
+#   - every applicable check has a current, non-stale record
+#   - all applicable checks >= policy.fail_on are PASS or justified NOT_APPLICABLE
+#   - BLOCKED only where explicitly tolerated by check + policy
+#   - required project artifacts exist and validate (threat model, invariants, ...)
+#   - traceability holds: threats >= min_traceability_severity trace to
+#     requirements -> invariants -> tests, or carry an explicit accepted_risk
+#   - re-executed automated checks reproduce their recorded results
+#   - framework versions are consistent across config and ledger
+# "The AI says everything is safe" is not part of this definition.

@@ -1,0 +1,26 @@
+# Protocol invariants — validated against schemas/invariants.schema.json.
+# Methodology: methodology/INVARIANT-METHODOLOGY.md.
+#
+# Each invariant realizes >=1 requirement (threat-model.yaml) and is exercised
+# by >=1 test. The traceability check (SEC-PROC-003) fails mechanically when a
+# link is missing.
+#
+# NOTE: TODO(sfsec) markers make validation fail on purpose.
+
+schema_version: "1.0"
+
+invariants:
+  - id: INV-001
+    statement: "TODO(sfsec): e.g. the vault's ETH balance always >= the sum of all recorded deposits"
+    expression: "address(vault).balance >= vault.totalDeposits()"
+    requirements: [REQ-001]
+    scope:
+      contracts: [src/Example.sol]
+      functions: ["deposit()", "withdraw(uint256)"]
+    tests:
+      - kind: invariant
+        path: test/Invariants.t.sol
+        identifier: invariant_solvency
+      - kind: exploit_regression
+        path: test/exploits/Reentrancy.t.sol
+        identifier: test_reentrancy_attack_fails

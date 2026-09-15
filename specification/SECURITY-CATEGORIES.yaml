@@ -1,0 +1,41 @@
+# Category registry. Categories partition the check ID space (SEC-<CAT>-NNN).
+# This is an OPEN registry: the knowledge-base phase adds categories freely;
+# existing category keys are never renamed or reused.
+
+schema_version: "1.0"
+
+categories:
+  PROC:
+    name: Process & Artifacts
+    description: >
+      Meta-checks on the verification process itself: threat model exists and
+      validates, invariants are defined and linked, traceability holds,
+      assumptions are documented. These make "you cannot pass without a threat
+      model" a mechanical fact instead of a convention.
+  REENT:
+    name: Reentrancy & Call Ordering
+    description: External-call reentrancy, cross-function and cross-contract reentrancy, read-only reentrancy, checks-effects-interactions.
+  ACCESS:
+    name: Access Control & Authorization
+    description: Ownership, roles, privileged functions, initialization protection, signature-based authorization.
+  MATH:
+    name: Arithmetic & Accounting
+    description: Overflow/underflow semantics, rounding direction, precision loss, share/asset conversion, internal accounting identities.
+  ORACLE:
+    name: Oracles & External Data
+    description: Price feed freshness and validation, manipulation resistance, TWAP usage, sequencer/uptime assumptions.
+  EXT:
+    name: External Calls & Integrations
+    description: Untrusted call targets, return-value handling, token integration quirks (fee-on-transfer, rebasing, non-standard ERC20), callback surfaces.
+  UPGRADE:
+    name: Upgradeability & Initialization
+    description: Proxy patterns, storage layout compatibility, initializer protection, upgrade authorization and timelocks.
+  ECON:
+    name: Economic & Game-Theoretic Security
+    description: Incentive alignment, MEV/ordering exposure, flashloan-amplified attacks, liquidity and market assumptions.
+  DOS:
+    name: Denial of Service & Liveness
+    description: Unbounded loops, forced failures, griefing vectors, stuck states, withdrawal liveness.
+  TEST:
+    name: Testing & Verification Quality
+    description: Test suite health, fuzz/invariant campaign adequacy, exploit-regression coverage, coverage of security-relevant paths.

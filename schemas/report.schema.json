@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sfsec.dev/schemas/report.schema.json",
+  "title": "Security Verification Report",
+  "description": "Machine-readable report generated exclusively from the evidence ledger and repository state — never from agent claims. A report makes NO universal safety statement; it states what was verified, against which framework version, at which commit, with what evidence, and what remains unverified.",
+  "type": "object",
+  "required": [
+    "report_version",
+    "generated_at",
+    "framework_version",
+    "project",
+    "repo",
+    "gate",
+    "summary",
+    "checks",
+    "unverified_areas",
+    "assumptions",
+    "limitations"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "report_version": { "type": "string", "pattern": "^\\d+\\.\\d+$" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "framework_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "project": { "type": "string" },
+    "repo": {
+      "type": "object",
+      "required": ["commit", "dirty"],
+      "additionalProperties": false,
+      "properties": {
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "branch": { "type": ["string", "null"] },
+        "dirty": { "type": "boolean" }
+      }
+    },
+    "gate": {
+      "description": "Result of the deterministic final gate at report time.",
+      "type": "object",
+      "required": ["passed", "errors"],
+      "additionalProperties": false,
+      "properties": {
+        "passed": { "type": "boolean" },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["code", "message"],
+            "additionalProperties": false,
+            "properties": {
+              "code": { "type": "string", "pattern": "^E\\d{3}$" },
+              "message": { "type": "string" },
+              "check_id": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["counts", "evidence_classes"],
+      "additionalProperties": false,
+      "properties": {
+        "counts": {
+          "type": "object",
+          "required": ["PASS", "FAIL", "NOT_APPLICABLE", "BLOCKED", "UNVERIFIED", "STALE"],
+          "additionalProperties": false,
+          "properties": {
+            "PASS": { "type": "integer" },
+            "FAIL": { "type": "integer" },
+            "NOT_APPLICABLE": { "type": "integer" },
+            "BLOCKED": { "type": "integer" },
+            "UNVERIFIED": { "type": "integer" },
+            "STALE": {
+              "description": "Checks whose latest evidence predates relevant source changes. Stale evidence counts as UNVERIFIED for gating; listed separately for visibility.",
+              "type": "integer"
+            }
+          }
+        },
+        "evidence_classes": {
+          "description": "How much of the verification rests on deterministic execution vs reasoning. Readers must be able to see the difference at a glance.",
+          "type": "object",
+          "required": ["automated_only", "hybrid", "analysis_only"],
+          "additionalProperties": false,
+          "properties": {
+            "automated_only": { "type": "integer" },
+            "hybrid": { "type": "integer" },
+            "analysis_only": { "type": "integer" }
+          }
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["check_id", "title", "severity", "status", "stale", "verification"],
+        "additionalProperties": false,
+        "properties": {
+          "check_id": { "type": "string" },
+          "title": { "type": "string" },
+          "severity": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["PASS", "FAIL", "NOT_APPLICABLE", "BLOCKED", "UNVERIFIED"]
+          },
+          "stale": { "type": "boolean" },
+          "verification": { "type": "string", "enum": ["automated", "hybrid", "manual"] },
+          "record_id": { "type": ["string", "null"] },
+          "verified_at": { "type": ["string", "null"], "format": "date-time" },
+          "verified_commit": { "type": ["string", "null"] },
+          "evidence_types": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "human_reviewed": { "type": "boolean" },
+          "justification": { "type": ["string", "null"] },
+          "blocked_reason": { "type": ["string", "null"] },
+          "missing": { "type": "array", "items": { "type": "string" } },
+          "findings": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "findings": {
+      "description": "Unresolved findings across the ledger.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "check_id", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "check_id": { "type": "string" },
+          "status": { "type": "string", "enum": ["open", "resolved", "accepted"] },
+          "summary": { "type": "string" }
+        }
+      }
+    },
+    "unverified_areas": {
+      "description": "Explicit statement of what has NOT been verified: unverified/blocked/stale checks, declared-but-untested invariants, threats without coverage.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "assumptions": {
+      "description": "Assumptions the verification depends on (from ASSUMPTIONS.md / threat model accepted risks).",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "limitations": {
+      "description": "Standing limitations, always including: this report covers only the listed checks at the listed commit; it is not a claim that the system is secure.",
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

@@ -1,0 +1,101 @@
+# Independent CI security verification.
+#
+# Copy into a target project as .github/workflows/security.yml (adjust
+# FRAMEWORK_REF/paths). Design principles:
+#
+#  - CI trusts NOTHING produced by an agent: no report, no PASS label, no
+#    ledger claim is taken at face value.
+#  - CI re-derives state: it validates ledger integrity, re-executes every
+#    automated evidence source at HEAD (gate --exec), and fails on any
+#    divergence (E006) — the defense against a locally fabricated ledger.
+#  - Tool versions are pinned so evidence is reproducible.
+
+name: security-verification
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+env:
+  FRAMEWORK_REPO: "your-org/smart-contract-security-framework"
+  FRAMEWORK_REF: "v0.1.0" # pin the framework version your project targets
+
+jobs:
+  security-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # full history: staleness compares evidence commits
+
+      - name: Checkout framework (pinned)
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ env.FRAMEWORK_REPO }}
+          ref: ${{ env.FRAMEWORK_REF }}
+          path: .sfsec-framework
+
+      - name: Install uv (locked framework environment)
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install framework tooling
+        run: uv sync --locked --project .sfsec-framework
+
+      - name: Install Foundry (pinned)
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.5.1
+
+      - name: Install Slither (pinned)
+        run: uv tool install slither-analyzer==0.11.6
+
+      # Deterministic toolchain evidence, independent of any agent claim.
+      - name: Build
+        run: forge build
+
+      - name: Full test suite (JSON artifact)
+        run: forge test --json > forge-test-ci.json || true
+
+      # Re-run every applicable automated/hybrid check at HEAD. Analysis-class
+      # evidence cannot be produced here (CI is not an author); checks missing
+      # it will surface in the gate below exactly as designed.
+      - name: Ledger integrity + final gate (deep mode)
+        run: uv run --project .sfsec-framework sfsec final --project . --exec --json | tee gate-result.json
+
+      - name: Generate report from ledger
+        if: always()
+        run: |
+          uv run --project .sfsec-framework sfsec report --project . --format md -o SECURITY-REPORT.md
+          uv run --project .sfsec-framework sfsec report --project . --format json -o security-report.json
+
+      - name: Upload security artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-report
+          path: |
+            SECURITY-REPORT.md
+            security-report.json
+            gate-result.json
+            forge-test-ci.json
+
+  # Optional but recommended: surface Slither findings in GitHub Code Scanning.
+  slither-sarif:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Run Slither
+        uses: crytic/slither-action@v0.4.2
+        id: slither
+        with:
+          sarif: results.sarif
+          fail-on: none # gating is the sfsec gate's job, not this upload's
+      - name: Upload SARIF
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ steps.slither.outputs.sarif }}

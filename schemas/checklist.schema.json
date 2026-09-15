@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sfsec.dev/schemas/checklist.schema.json",
+  "title": "Security Checklist",
+  "description": "Machine-readable specification of security checks. The checklist is the Layer B artifact: it defines WHAT must be verified. It never records results (results live in the evidence ledger). Designed to scale to thousands of checks without structural change: checks are a flat, ID-keyed list; categories, severities and adapters are open registries defined in companion files.",
+  "type": "object",
+  "required": ["schema_version", "checks"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "description": "Version of the checklist schema itself (not the framework version). Bump MAJOR on breaking field changes.",
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+$"
+    },
+    "checks": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/check" }
+    }
+  },
+  "$defs": {
+    "check": {
+      "type": "object",
+      "required": [
+        "id",
+        "version",
+        "category",
+        "severity",
+        "title",
+        "objective",
+        "applicability",
+        "procedure",
+        "acceptance_criteria",
+        "required_evidence",
+        "verification",
+        "affected_artifacts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Stable, permanent identifier. NEVER reused or renamed. Format: SEC-<CATEGORY>-<NNN>.",
+          "type": "string",
+          "pattern": "^SEC-[A-Z]+-\\d{3}$"
+        },
+        "version": {
+          "description": "Version of this check definition. Bumped when procedure/acceptance criteria change. Ledger records store the version they were verified against.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "description": "Lifecycle of the DEFINITION (not a verification result). Deprecated checks stay in the file so historical ledgers remain interpretable.",
+          "type": "string",
+          "enum": ["active", "deprecated"],
+          "default": "active"
+        },
+        "deprecated_by": {
+          "description": "If deprecated, the ID of the superseding check, if any.",
+          "type": ["string", "null"],
+          "pattern": "^SEC-[A-Z]+-\\d{3}$"
+        },
+        "category": {
+          "description": "Category key. Must exist in SECURITY-CATEGORIES.yaml.",
+          "type": "string",
+          "pattern": "^[A-Z]+$"
+        },
+        "severity": {
+          "description": "Worst-case impact if this check would FAIL. Must exist in SEVERITY.yaml.",
+          "type": "string",
+          "enum": ["critical", "high", "medium", "low", "informational"]
+        },
+        "title": { "type": "string", "minLength": 5 },
+        "objective": {
+          "description": "What security property this check establishes, phrased as a verifiable claim.",
+          "type": "string",
+          "minLength": 10
+        },
+        "applicability": {
+          "description": "Structured predicates deciding whether the check applies to a project. Evaluated deterministically by tooling against .security/config.yaml features and the file tree. A check that is not applicable is derived NOT_APPLICABLE without a ledger record.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "always": {
+              "description": "Applies to every project regardless of features.",
+              "type": "boolean"
+            },
+            "requires_features": {
+              "description": "All listed feature flags must be true in the project config for the check to apply.",
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "file_globs": {
+              "description": "Check applies only if at least one file matches (relative to project root).",
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        },
+        "procedure": {
+          "description": "Ordered steps to perform the check. Step types are enforced: 'automated' steps must name an adapter; 'agent_analysis' and 'human_review' steps produce analysis-class evidence that can never substitute for deterministic evidence required by 'required_evidence'.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["type", "description"],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["automated", "agent_analysis", "human_review"]
+              },
+              "description": { "type": "string" },
+              "adapter": {
+                "description": "Adapter id (required when type=automated). Must exist in the adapter registry.",
+                "type": "string"
+              },
+              "adapter_args": {
+                "description": "Arguments passed to the adapter. Adapter-specific.",
+                "type": "object"
+              }
+            },
+            "allOf": [
+              {
+                "if": { "properties": { "type": { "const": "automated" } } },
+                "then": { "required": ["adapter"] }
+              }
+            ]
+          }
+        },
+        "acceptance_criteria": {
+          "description": "Conditions that must ALL hold for PASS. Written so a third party can re-evaluate them from the evidence alone.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "required_evidence": {
+          "description": "Evidence types that MUST be present in the ledger record for this check to be PASS. Tooling refuses PASS if any is missing. Types marked deterministic in the ledger schema must come from tool execution, not narrative.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "test_execution",
+              "fuzz_execution",
+              "invariant_execution",
+              "exploit_test",
+              "static_analysis_output",
+              "command_output",
+              "config_inspection",
+              "source_reference",
+              "threat_model_artifact",
+              "invariant_definition",
+              "reasoning_note",
+              "human_review_note"
+            ]
+          }
+        },
+        "verification": {
+          "description": "How PASS can be reached. 'automated': deterministic evidence alone suffices. 'hybrid': deterministic evidence AND analysis evidence both required. 'manual': human/agent analysis required; deterministic evidence may support it.",
+          "type": "string",
+          "enum": ["automated", "hybrid", "manual"]
+        },
+        "human_review_required": {
+          "description": "If true, a human_review_note evidence item with a named reviewer is mandatory for PASS regardless of verification mode.",
+          "type": "boolean",
+          "default": false
+        },
+        "depends_on": {
+          "description": "Check IDs that must not be FAIL/BLOCKED for this check to be PASS.",
+          "type": "array",
+          "items": { "type": "string", "pattern": "^SEC-[A-Z]+-\\d{3}$" }
+        },
+        "affected_artifacts": {
+          "description": "File globs (relative to project root) whose modification invalidates prior evidence for this check (staleness). Keep broad rather than narrow: false staleness is safe, false freshness is not.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "blocking_allowed": {
+          "description": "Whether a BLOCKED state on this check may be tolerated by the final gate (still subject to project policy). Default false: BLOCKED fails the gate.",
+          "type": "boolean",
+          "default": false
+        },
+        "remediation": {
+          "description": "Guidance for fixing a FAIL.",
+          "type": "string"
+        },
+        "references": {
+          "description": "External references (SWC, EIPs, post-mortems, docs).",
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

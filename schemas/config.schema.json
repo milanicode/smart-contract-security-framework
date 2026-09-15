@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sfsec.dev/schemas/config.schema.json",
+  "title": "Project Security Configuration",
+  "description": "Schema for .security/config.yaml in a target project. Declares project identity, feature flags driving check applicability, and the enforcement policy the final gate applies. The config is the single place a project can consciously relax enforcement — and every relaxation is explicit, versioned, and visible in review.",
+  "type": "object",
+  "required": ["config_version", "framework_version", "project", "features", "policy"],
+  "additionalProperties": false,
+  "properties": {
+    "config_version": { "type": "string", "pattern": "^\\d+\\.\\d+$" },
+    "framework_version": {
+      "description": "Framework version this project is verified against. The gate fails if ledger records disagree with it (major.minor must match).",
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "project": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "contracts_root": {
+          "description": "Root of Solidity sources relative to project root.",
+          "type": "string",
+          "default": "src"
+        }
+      }
+    },
+    "features": {
+      "description": "Feature flags evaluated by check applicability predicates. Setting a flag false where code says otherwise is detectable by feature-lint adapters and is treated as a finding. Unknown keys are allowed so the check knowledge base can grow without config schema changes.",
+      "type": "object",
+      "additionalProperties": { "type": "boolean" },
+      "properties": {
+        "handles_ether": { "type": "boolean" },
+        "handles_erc20": { "type": "boolean" },
+        "handles_erc721": { "type": "boolean" },
+        "uses_oracle": { "type": "boolean" },
+        "is_upgradeable": { "type": "boolean" },
+        "has_access_control": { "type": "boolean" },
+        "has_economic_mechanism": { "type": "boolean" },
+        "uses_external_calls": { "type": "boolean" },
+        "uses_flashloans": { "type": "boolean" },
+        "uses_signatures": { "type": "boolean" }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "required": ["fail_on"],
+      "additionalProperties": false,
+      "properties": {
+        "fail_on": {
+          "description": "Minimum severity at which any non-PASS state fails the final gate. 'informational' = strictest (everything must resolve).",
+          "type": "string",
+          "enum": ["critical", "high", "medium", "low", "informational"]
+        },
+        "allow_blocked_below": {
+          "description": "BLOCKED tolerated only for checks with severity strictly below this level AND blocking_allowed=true on the check. Omit or 'none' to prohibit BLOCKED entirely.",
+          "type": "string",
+          "enum": ["none", "low", "medium", "high"],
+          "default": "none"
+        },
+        "allow_dirty_evidence": {
+          "description": "Whether evidence recorded on a dirty working tree is acceptable. Keep false everywhere except experimentation.",
+          "type": "boolean",
+          "default": false
+        },
+        "required_artifacts": {
+          "description": "Project artifacts that must exist and validate for the gate to pass.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "threat-model",
+              "invariants",
+              "assumptions",
+              "trust-model",
+              "test-plan"
+            ]
+          },
+          "default": ["threat-model", "invariants"]
+        },
+        "min_traceability_severity": {
+          "description": "Every threat at or above this severity must trace to >=1 requirement, each requirement to >=1 invariant or explicit accepted-risk entry, each invariant to >=1 test.",
+          "type": "string",
+          "enum": ["critical", "high", "medium", "low"],
+          "default": "high"
+        }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ledger": { "type": "string", "default": ".security/ledger/records.jsonl" },
+        "evidence_dir": { "type": "string", "default": ".security/evidence" },
+        "threat_model": { "type": "string", "default": ".security/threat-model.yaml" },
+        "invariants": { "type": "string", "default": ".security/invariants.yaml" }
+      }
+    },
+    "extra_checklists": {
+      "description": "Project-local checklist files merged with the framework checklist (same schema). Enables project-specific checks without forking the framework.",
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

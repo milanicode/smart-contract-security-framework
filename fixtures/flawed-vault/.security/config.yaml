@@ -1,0 +1,26 @@
+config_version: "1.0"
+framework_version: "0.1.0"
+
+project:
+  name: flawed-vault
+  description: Deliberately vulnerable ETH vault used to test framework enforcement
+  contracts_root: src
+
+features:
+  handles_ether: true
+  handles_erc20: false
+  handles_erc721: false
+  uses_oracle: false
+  is_upgradeable: false
+  has_access_control: true
+  has_economic_mechanism: false
+  uses_external_calls: true
+  uses_flashloans: false
+  uses_signatures: false
+
+policy:
+  fail_on: medium
+  allow_blocked_below: none
+  allow_dirty_evidence: false
+  required_artifacts: [threat-model, invariants]
+  min_traceability_severity: high

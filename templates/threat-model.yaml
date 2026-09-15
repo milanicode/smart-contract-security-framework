@@ -1,0 +1,62 @@
+# Machine-readable threat model — validated against schemas/threat-model.schema.json.
+# Methodology: methodology/THREAT-MODELING.md. Narrative lives in THREAT-MODEL.md.
+#
+# The chain this file starts: THREAT -> REQUIREMENT -> INVARIANT -> TEST -> EVIDENCE.
+# IDs are permanent: never renumber, never reuse.
+#
+# NOTE: the TODO(sfsec) markers below make validation fail on purpose.
+# Remove them only by replacing them with real content.
+
+schema_version: "1.0"
+
+architecture:
+  summary: >
+    TODO(sfsec): describe components, value flows, and external dependencies in
+    3-10 sentences. What enters, what leaves, who can call what.
+  contracts:
+    - name: TODO(sfsec)
+      path: src/Example.sol
+      role: TODO(sfsec)
+
+assets:
+  - id: AST-001
+    description: "TODO(sfsec): e.g. user-deposited ETH held by the vault"
+    holder: "TODO(sfsec): which contract/account holds it"
+
+actors:
+  - id: ACT-001
+    description: "TODO(sfsec): e.g. depositor (any address)"
+    trusted: false
+    capabilities:
+      - "TODO(sfsec): e.g. can call deposit/withdraw with arbitrary calldata"
+  - id: ACT-002
+    description: "TODO(sfsec): e.g. contract owner"
+    trusted: true
+    capabilities:
+      - "TODO(sfsec)"
+
+trust_boundaries:
+  - id: TB-001
+    description: "TODO(sfsec): e.g. between untrusted callers and vault accounting state"
+
+attacker_capabilities:
+  - "controls multiple accounts and contracts (can reenter)"
+  - "can order/insert transactions within a block (MEV)"
+  - "has unbounded intra-transaction capital via flashloans"
+  - "TODO(sfsec): add or remove per your deployment context"
+
+threats:
+  - id: THR-001
+    description: "TODO(sfsec): e.g. attacker drains vault via reentrant withdraw"
+    severity: critical
+    assets: [AST-001]
+    actors: [ACT-001]
+    # To consciously accept a threat instead of mitigating it:
+    # accepted_risk:
+    #   justification: "why this is acceptable"
+    #   approved_by: "name"
+
+requirements:
+  - id: REQ-001
+    statement: "TODO(sfsec): e.g. a caller can never withdraw more than their recorded balance"
+    threats: [THR-001]

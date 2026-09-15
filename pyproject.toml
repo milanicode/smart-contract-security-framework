@@ -1,0 +1,46 @@
+[project]
+name = "sfsec"
+version = "0.1.0"
+description = "Deterministic tooling for the Smart Contract Security Verification Framework: evidence ledger, security checks, staleness tracking, reporting, and the final security gate."
+authors = [
+    { name = "milanicode" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "click>=8.5.0",
+    "jsonschema>=4.26.0",
+    "pyyaml>=6.0.3",
+    "rich>=15.0.0",
+]
+
+[project.scripts]
+sfsec = "sfsec.cli:main"
+security-init = "sfsec.cli:cmd_init"
+security-status = "sfsec.cli:cmd_status"
+security-check = "sfsec.cli:cmd_check"
+security-diff = "sfsec.cli:cmd_diff"
+security-report = "sfsec.cli:cmd_report"
+security-check-final = "sfsec.cli:cmd_check_final"
+
+[build-system]
+requires = ["uv_build>=0.12.13,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "ruff>=0.16.7",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: exercises the real forge/slither toolchain (skipped if absent)",
+]

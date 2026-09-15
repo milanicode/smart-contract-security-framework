@@ -1,0 +1,14 @@
+[profile.default]
+src = "src"
+test = "test"
+out = "out"
+libs = ["lib"]
+solc = "0.8.30"
+
+[invariant]
+runs = 64
+depth = 32
+fail_on_revert = false
+
+[fuzz]
+runs = 256

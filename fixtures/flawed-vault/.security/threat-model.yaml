@@ -1,0 +1,67 @@
+schema_version: "1.0"
+
+architecture:
+  summary: >
+    Single-contract ETH vault. Users deposit ETH and withdraw up to their
+    recorded balance; the owner can pause and unpause deposits/withdrawals.
+    The only external interaction is the ETH transfer back to the withdrawing
+    caller, which may be a contract.
+  contracts:
+    - name: Vault
+      path: src/Vault.sol
+      role: holds user ETH and per-user accounting
+
+assets:
+  - id: AST-001
+    description: User-deposited ETH held by the vault
+    holder: src/Vault.sol
+
+actors:
+  - id: ACT-001
+    description: Depositor — any address, including attacking contracts
+    trusted: false
+    capabilities:
+      - can call deposit/withdraw with arbitrary calldata
+      - can reenter through its receive() hook during ETH transfers
+      - can operate multiple accounts within one transaction
+  - id: ACT-002
+    description: Owner — deployer key controlling pause/unpause
+    trusted: true
+    capabilities:
+      - can pause and unpause the vault (liveness power, no fund access)
+
+trust_boundaries:
+  - id: TB-001
+    description: Between untrusted callers and the vault's accounting state
+  - id: TB-002
+    description: The outbound ETH transfer in withdraw() — control passes to the caller mid-function
+
+attacker_capabilities:
+  - controls multiple accounts and contracts (can reenter)
+  - can order transactions within a block
+  - has full knowledge of the source code
+
+threats:
+  - id: THR-001
+    description: >
+      An attacker's contract reenters withdraw() from its receive() hook while
+      the vault still records its pre-withdraw balance, draining other users'
+      ETH.
+    severity: critical
+    assets: [AST-001]
+    actors: [ACT-001]
+  - id: THR-002
+    description: >
+      A non-owner calls pause(), freezing all deposits and withdrawals
+      (denial of service against every user).
+    severity: high
+    assets: [AST-001]
+    actors: [ACT-001]
+
+requirements:
+  - id: REQ-001
+    statement: A caller can never withdraw more ETH than their recorded balance, regardless of call pattern.
+    threats: [THR-001]
+  - id: REQ-002
+    statement: Only the owner can pause or unpause the vault.
+    threats: [THR-002]

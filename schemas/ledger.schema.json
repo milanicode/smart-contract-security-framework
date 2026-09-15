@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sfsec.dev/schemas/ledger.schema.json",
+  "title": "Evidence Ledger Record",
+  "description": "One record of the append-only evidence ledger (.security/ledger/records.jsonl, one JSON object per line). A record answers: what was checked, when, against which code, using which commands, with what evidence, by whom. Records are immutable; a check's current status is the latest record for its ID, re-evaluated for staleness. The record shape borrows from in-toto/ITE-6 attestations (subject digests + typed predicate); records are unsigned in framework v0.x — DSSE signing is a documented extension point.",
+  "type": "object",
+  "required": [
+    "record_id",
+    "sequence",
+    "prev_record_hash",
+    "framework_version",
+    "checklist_schema_version",
+    "check_id",
+    "check_version",
+    "check_definition_hash",
+    "status",
+    "timestamp",
+    "repo",
+    "actor",
+    "evidence",
+    "record_hash"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "record_id": {
+      "description": "Unique record identifier: r-<sequence, zero padded to 6>-<uuid4 first 8 hex>.",
+      "type": "string",
+      "pattern": "^r-\\d{6}-[0-9a-f]{8}$"
+    },
+    "sequence": {
+      "description": "Monotonically increasing position in the ledger, starting at 1.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "prev_record_hash": {
+      "description": "record_hash of the previous record; 'sha256:GENESIS' for the first record. Forms a tamper-evident hash chain.",
+      "type": "string",
+      "pattern": "^sha256:(GENESIS|[0-9a-f]{64})$"
+    },
+    "framework_version": {
+      "description": "Framework version that wrote this record.",
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "checklist_schema_version": { "type": "string", "pattern": "^\\d+\\.\\d+$" },
+    "check_id": { "type": "string", "pattern": "^SEC-[A-Z]+-\\d{3}$" },
+    "check_version": { "type": "integer", "minimum": 1 },
+    "check_definition_hash": {
+      "description": "sha256 of the canonical JSON of the check definition at verification time. Detects results claimed against a different procedure than the current one.",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["PASS", "FAIL", "NOT_APPLICABLE", "BLOCKED", "UNVERIFIED"]
+    },
+    "timestamp": {
+      "description": "UTC, RFC 3339.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "repo": {
+      "type": "object",
+      "required": ["commit", "dirty"],
+      "additionalProperties": false,
+      "properties": {
+        "commit": {
+          "description": "Full git commit SHA the verification ran against.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "branch": { "type": ["string", "null"] },
+        "remote": { "type": ["string", "null"] },
+        "dirty": {
+          "description": "True if the working tree had uncommitted changes. Dirty-tree evidence is rejected by the final gate unless project policy explicitly allows it.",
+          "type": "boolean"
+        }
+      }
+    },
+    "actor": {
+      "description": "Who/what produced this record. 'tool' means the sfsec runner itself; 'agent' an AI agent orchestrating it; 'human' a person. Analysis-class evidence must carry its own author; this field records who invoked the tooling.",
+      "type": "object",
+      "required": ["type", "id"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "type": "string", "enum": ["tool", "agent", "human"] },
+        "id": { "type": "string", "minLength": 1 }
+      }
+    },
+    "evidence": {
+      "description": "Evidence items supporting the status. May be empty only for UNVERIFIED/BLOCKED records.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/evidence_item" }
+    },
+    "justification": {
+      "description": "Mandatory for NOT_APPLICABLE: why the check does not apply, referencing applicability predicates or project facts.",
+      "type": ["string", "null"]
+    },
+    "blocked": {
+      "description": "Mandatory for BLOCKED.",
+      "type": ["object", "null"],
+      "required": ["reason_code", "detail"],
+      "additionalProperties": false,
+      "properties": {
+        "reason_code": {
+          "type": "string",
+          "enum": [
+            "missing_tool",
+            "missing_dependency",
+            "needs_human",
+            "environment",
+            "external_dependency",
+            "other"
+          ]
+        },
+        "detail": { "type": "string", "minLength": 5 }
+      }
+    },
+    "missing": {
+      "description": "Mandatory for UNVERIFIED (may be empty for other statuses): evidence types or actions still required.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "findings": {
+      "description": "Finding IDs (FND-NNN) produced or referenced by this record. Mandatory non-empty for FAIL.",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^FND-\\d{3,}$" }
+    },
+    "notes": { "type": ["string", "null"] },
+    "record_hash": {
+      "description": "sha256 over the canonical JSON of this record with record_hash removed. Includes prev_record_hash, chaining the ledger.",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  },
+  "$defs": {
+    "evidence_item": {
+      "type": "object",
+      "required": ["type", "class", "summary"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "test_execution",
+            "fuzz_execution",
+            "invariant_execution",
+            "exploit_test",
+            "static_analysis_output",
+            "command_output",
+            "config_inspection",
+            "source_reference",
+            "threat_model_artifact",
+            "invariant_definition",
+            "reasoning_note",
+            "human_review_note"
+          ]
+        },
+        "class": {
+          "description": "'deterministic': produced by executing a command; machine-verifiable and replayable; requires command/exit_code/tool. 'analysis': reasoning by an agent or human; requires author. The two classes are never interchangeable.",
+          "type": "string",
+          "enum": ["deterministic", "analysis"]
+        },
+        "summary": { "type": "string", "minLength": 1 },
+        "command": {
+          "description": "Exact command executed (deterministic class).",
+          "type": "string"
+        },
+        "exit_code": { "type": "integer" },
+        "tool": {
+          "type": "object",
+          "required": ["name", "version"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string" },
+            "version": { "type": "string" }
+          }
+        },
+        "started_at": { "type": "string", "format": "date-time" },
+        "finished_at": { "type": "string", "format": "date-time" },
+        "artifacts": {
+          "description": "Files captured under .security/evidence/<record_id>/ (logs, JSON outputs, reports). Hashes let the gate detect tampering.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path", "sha256"],
+            "additionalProperties": false,
+            "properties": {
+              "path": { "type": "string" },
+              "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+            }
+          }
+        },
+        "source_refs": {
+          "description": "Source files/lines this evidence speaks about, with content hashes at verification time.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path", "sha256"],
+            "additionalProperties": false,
+            "properties": {
+              "path": { "type": "string" },
+              "lines": { "type": ["string", "null"] },
+              "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+            }
+          }
+        },
+        "author": {
+          "description": "Required for analysis-class evidence.",
+          "type": "object",
+          "required": ["type", "id"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "type": "string", "enum": ["agent", "human"] },
+            "id": { "type": "string", "minLength": 1 }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "class": { "const": "deterministic" } } },
+          "then": { "required": ["command", "exit_code", "tool"] }
+        },
+        {
+          "if": { "properties": { "class": { "const": "analysis" } } },
+          "then": { "required": ["author"] }
+        }
+      ]
+    }
+  }
+}

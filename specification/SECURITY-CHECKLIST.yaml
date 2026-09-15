@@ -1,0 +1,485 @@
+# SECURITY CHECKLIST — SEED SET (architecture-validation only)
+#
+# IMPORTANT: This is NOT a comprehensive security checklist. These ~15 checks
+# exist to validate the schema and enforcement machinery across every dimension:
+# automated / hybrid / manual verification, feature-gated applicability,
+# dependencies, human review, blocking policy, and staleness. The comprehensive
+# knowledge base is populated in a separate phase (see docs/EXTENDING.md).
+#
+# ID discipline: IDs are permanent. New checks append new NNNs. Changed
+# procedures bump `version`. Removed checks become status: deprecated.
+
+schema_version: "1.0"
+
+checks:
+  # ---------------------------------------------------------------- PROC ----
+  - id: SEC-PROC-001
+    version: 1
+    category: PROC
+    severity: critical
+    title: Threat model exists and validates
+    objective: >
+      The project has a machine-readable threat model (.security/threat-model.yaml)
+      that validates against the threat-model schema, with at least one asset,
+      actor, threat and requirement.
+    applicability:
+      always: true
+    procedure:
+      - type: automated
+        adapter: project_artifact
+        adapter_args: { artifact: threat-model }
+        description: Validate .security/threat-model.yaml against schemas/threat-model.schema.json.
+    acceptance_criteria:
+      - threat-model.yaml exists, parses, and validates against the schema.
+    required_evidence: [config_inspection]
+    verification: automated
+    affected_artifacts:
+      - ".security/threat-model.yaml"
+      - "src/**/*.sol"
+    remediation: Run security-init to scaffold, then complete the threat model per methodology/THREAT-MODELING.md.
+
+  - id: SEC-PROC-002
+    version: 1
+    category: PROC
+    severity: critical
+    title: Invariants defined and machine-readable
+    objective: >
+      The project declares protocol invariants (.security/invariants.yaml) that
+      validate against the invariants schema, each linked to at least one
+      security requirement.
+    applicability:
+      always: true
+    procedure:
+      - type: automated
+        adapter: project_artifact
+        adapter_args: { artifact: invariants }
+        description: Validate .security/invariants.yaml against schemas/invariants.schema.json.
+    acceptance_criteria:
+      - invariants.yaml exists, parses, validates, and contains at least one invariant.
+    required_evidence: [invariant_definition]
+    verification: automated
+    depends_on: [SEC-PROC-001]
+    affected_artifacts:
+      - ".security/invariants.yaml"
+      - ".security/threat-model.yaml"
+      - "src/**/*.sol"
+    remediation: Derive invariants from requirements per methodology/INVARIANT-METHODOLOGY.md.
+
+  - id: SEC-PROC-003
+    version: 1
+    category: PROC
+    severity: critical
+    title: Threat-to-test traceability holds
+    objective: >
+      Every threat at or above the policy's traceability severity traces to at
+      least one requirement; every such requirement to at least one invariant or
+      explicit accepted risk; every such invariant to at least one existing test.
+    applicability:
+      always: true
+    procedure:
+      - type: automated
+        adapter: traceability
+        description: Mechanically walk THREAT -> REQUIREMENT -> INVARIANT -> TEST and verify referenced test files/identifiers exist.
+    acceptance_criteria:
+      - No uncovered threat/requirement/invariant at or above policy.min_traceability_severity.
+      - All referenced test identifiers exist in the test tree.
+    required_evidence: [config_inspection]
+    verification: automated
+    depends_on: [SEC-PROC-001, SEC-PROC-002]
+    affected_artifacts:
+      - ".security/threat-model.yaml"
+      - ".security/invariants.yaml"
+      - "test/**"
+      - "src/**/*.sol"
+    remediation: Add the missing link (requirement, invariant, test, or accepted-risk entry with approver).
+
+  - id: SEC-PROC-004
+    version: 1
+    category: PROC
+    severity: medium
+    title: Assumptions and trust model documented
+    objective: >
+      Externally-relied-upon assumptions (admin honesty, oracle liveness, token
+      behavior) are explicitly documented and were consciously reviewed.
+    applicability:
+      always: true
+    procedure:
+      - type: agent_analysis
+        description: Enumerate assumptions found in code/comments/config and compare against .security/ASSUMPTIONS.md; record gaps.
+      - type: human_review
+        description: A human confirms the assumption list matches reality and accepts it.
+    acceptance_criteria:
+      - ASSUMPTIONS.md and TRUST-MODEL.md exist and enumerate at least the actors/oracles/tokens the code relies on.
+      - A named human reviewer accepted the list.
+    required_evidence: [reasoning_note, human_review_note]
+    verification: manual
+    human_review_required: true
+    affected_artifacts:
+      - ".security/ASSUMPTIONS.md"
+      - ".security/TRUST-MODEL.md"
+      - "src/**/*.sol"
+    remediation: Complete templates/ASSUMPTIONS.md and templates/TRUST-MODEL.md.
+
+  # ---------------------------------------------------------------- TEST ----
+  - id: SEC-TEST-001
+    version: 1
+    category: TEST
+    severity: critical
+    title: Project compiles
+    objective: The project builds cleanly with the pinned compiler configuration.
+    applicability:
+      always: true
+    procedure:
+      - type: automated
+        adapter: forge_build
+        description: Run forge build and require exit code 0.
+    acceptance_criteria:
+      - forge build exits 0.
+    required_evidence: [command_output]
+    verification: automated
+    affected_artifacts: ["src/**", "foundry.toml", "lib/**", "remappings.txt"]
+    remediation: Fix compilation errors.
+
+  - id: SEC-TEST-002
+    version: 1
+    category: TEST
+    severity: critical
+    title: Full test suite passes
+    objective: Every test in the suite passes at the current commit.
+    applicability:
+      always: true
+    procedure:
+      - type: automated
+        adapter: forge_test
+        adapter_args: { profile: default }
+        description: Run forge test --json; require zero failures and at least one executed test.
+    acceptance_criteria:
+      - forge test exits 0 with >= 1 test executed and 0 failures.
+    required_evidence: [test_execution]
+    verification: automated
+    depends_on: [SEC-TEST-001]
+    affected_artifacts: ["src/**", "test/**", "foundry.toml", "lib/**"]
+    remediation: Fix failing tests or the code they correctly reject.
+
+  - id: SEC-TEST-003
+    version: 1
+    category: TEST
+    severity: high
+    title: Invariant test campaign executed
+    objective: >
+      Declared invariants are exercised by a stateful Foundry invariant campaign
+      that completes without violations.
+    applicability:
+      always: true
+    procedure:
+      - type: automated
+        adapter: forge_test
+        adapter_args: { match_test: "invariant_", require_kind: invariant }
+        description: Run the invariant test campaign (forge test --match-test invariant_ --json) and require zero violations and at least one invariant test.
+    acceptance_criteria:
+      - At least one invariant_* test exists and the campaign reports no violation.
+    required_evidence: [invariant_execution]
+    verification: automated
+    depends_on: [SEC-PROC-002]
+    affected_artifacts: ["src/**", "test/**", "foundry.toml", ".security/invariants.yaml"]
+    remediation: Write invariant tests per methodology/INVARIANT-METHODOLOGY.md and integrations/foundry/README.md.
+
+  - id: SEC-TEST-004
+    version: 1
+    category: TEST
+    severity: high
+    title: Exploit-regression tests exist for resolved findings
+    objective: >
+      Every finding ever marked resolved that was exploitable has a permanent
+      regression test reproducing the (now failing) exploit.
+    applicability:
+      always: true
+    procedure:
+      - type: automated
+        adapter: forge_test
+        adapter_args: { match_path: "test/exploits/*", allow_empty: true, evidence_type: exploit_test }
+        description: Run exploit-regression suite; every exploit test must demonstrate the exploit no longer works.
+      - type: agent_analysis
+        description: Cross-check ledger findings marked resolved against test/exploits/ contents; list any resolved exploitable finding lacking a regression test.
+    acceptance_criteria:
+      - All exploit-regression tests pass.
+      - No resolved exploitable finding lacks a regression test.
+    required_evidence: [exploit_test, reasoning_note]
+    verification: hybrid
+    affected_artifacts: ["src/**", "test/exploits/**"]
+    remediation: Port the original exploit into test/exploits/ as a failing-attack assertion.
+
+  # --------------------------------------------------------------- REENT ----
+  - id: SEC-REENT-001
+    version: 1
+    category: REENT
+    severity: critical
+    title: State-changing external-call paths are reentrancy-safe
+    objective: >
+      No function that performs an external call permits reentrant execution to
+      violate accounting or authorization (including cross-function paths).
+    applicability:
+      requires_features: [uses_external_calls]
+      file_globs: ["src/**/*.sol"]
+    procedure:
+      - type: automated
+        adapter: slither
+        adapter_args: { detectors: "reentrancy-eth,reentrancy-no-eth,reentrancy-benign,reentrancy-events", fail_on: high }
+        description: Run Slither reentrancy detectors; triaged findings require documented justification in the triage database.
+      - type: agent_analysis
+        description: Manually trace each external-call site for checks-effects-interactions ordering and cross-function reentrancy; cite file:line for every call site examined.
+      - type: automated
+        adapter: forge_test
+        adapter_args: { match_path: "test/exploits/*Reentrancy*", allow_empty: false, evidence_type: exploit_test }
+        description: Execute reentrancy attack tests demonstrating attempted exploitation fails.
+    acceptance_criteria:
+      - No untriaged high/medium reentrancy findings from static analysis.
+      - Every external-call site is enumerated with CEI-ordering assessment.
+      - At least one executable reentrancy attack test exists and shows the attack failing.
+    required_evidence: [static_analysis_output, reasoning_note, exploit_test]
+    verification: hybrid
+    depends_on: [SEC-TEST-001]
+    affected_artifacts: ["src/**/*.sol", "test/exploits/**"]
+    remediation: Apply checks-effects-interactions and/or reentrancy guards; keep the attack test as regression.
+    references:
+      - "SWC-107"
+
+  # -------------------------------------------------------------- ACCESS ----
+  - id: SEC-ACCESS-001
+    version: 1
+    category: ACCESS
+    severity: critical
+    title: Privileged functions are enumerated and access-controlled
+    objective: >
+      Every state-changing function that moves value or changes configuration is
+      either open by design (documented) or restricted to the intended role, and
+      the restriction is enforced by tests.
+    applicability:
+      requires_features: [has_access_control]
+      file_globs: ["src/**/*.sol"]
+    procedure:
+      - type: agent_analysis
+        description: Enumerate all externally callable state-changing functions with their access restriction and cite file:line; classify each as open-by-design or restricted.
+      - type: automated
+        adapter: forge_test
+        adapter_args: { match_test: "test_.*[Aa]ccess|test_RevertWhen_.*[Uu]nauthorized", allow_empty: false }
+        description: Run access-control tests proving unauthorized callers revert on each restricted function.
+      - type: automated
+        adapter: source_capture
+        adapter_args: { globs: ["src/**/*.sol"] }
+        description: Capture the reviewed sources with content hashes, binding the inventory to exact bytes.
+    acceptance_criteria:
+      - The privileged-function inventory is complete (every external/public state-changing function classified).
+      - Each restricted function has a passing unauthorized-caller revert test.
+    required_evidence: [reasoning_note, test_execution, source_reference]
+    verification: hybrid
+    depends_on: [SEC-TEST-001]
+    affected_artifacts: ["src/**/*.sol", "test/**"]
+    remediation: Add the missing modifier/role check and an unauthorized-caller test.
+    references:
+      - "SWC-105"
+      - "SWC-106"
+
+  # ---------------------------------------------------------------- MATH ----
+  - id: SEC-MATH-001
+    version: 1
+    category: MATH
+    severity: high
+    title: Rounding direction favors the protocol
+    objective: >
+      Every division/mulDiv in value calculations rounds in the direction that
+      cannot be exploited by repeated deposit/withdraw/mint/redeem cycling.
+    applicability:
+      file_globs: ["src/**/*.sol"]
+    procedure:
+      - type: agent_analysis
+        description: List every arithmetic site converting between assets/shares or computing fees; state the rounding direction and who benefits; cite file:line each.
+      - type: automated
+        adapter: forge_test
+        adapter_args: { match_test: "fuzz.*[Rr]ound|testFuzz.*[Rr]ound", allow_empty: false, evidence_type: fuzz_execution }
+        description: Fuzz tests demonstrating round-trip operations never profit the caller.
+      - type: automated
+        adapter: source_capture
+        adapter_args: { globs: ["src/**/*.sol"] }
+        description: Capture the arithmetic sources with content hashes.
+    acceptance_criteria:
+      - All conversion/fee sites enumerated with rounding direction justified.
+      - Fuzz evidence shows no profitable round-trip within tested bounds.
+    required_evidence: [reasoning_note, fuzz_execution, source_reference]
+    verification: hybrid
+    depends_on: [SEC-TEST-001]
+    affected_artifacts: ["src/**/*.sol", "test/**"]
+    remediation: Flip rounding to protocol-favor (round down on out, up on in) and add fuzz regression.
+
+  # -------------------------------------------------------------- ORACLE ----
+  - id: SEC-ORACLE-001
+    version: 1
+    category: ORACLE
+    severity: high
+    title: Oracle data is validated before use
+    objective: >
+      Every consumed oracle value is checked for staleness, plausibility bounds,
+      and failure modes (zero/negative price, round incompleteness) before it
+      affects value movement.
+    applicability:
+      requires_features: [uses_oracle]
+      file_globs: ["src/**/*.sol"]
+    procedure:
+      - type: agent_analysis
+        description: Enumerate every oracle read site; verify staleness checks, bounds checks and failure handling; cite file:line.
+      - type: automated
+        adapter: forge_test
+        adapter_args: { match_test: "test.*[Oo]racle", allow_empty: false }
+        description: Tests simulating stale/zero/extreme oracle responses prove the contract rejects or degrades safely.
+      - type: automated
+        adapter: source_capture
+        adapter_args: { globs: ["src/**/*.sol"] }
+        description: Capture the oracle-consuming sources with content hashes.
+    acceptance_criteria:
+      - Every oracle consumption site validates freshness and bounds.
+      - Adversarial oracle-response tests pass.
+    required_evidence: [reasoning_note, test_execution, source_reference]
+    verification: hybrid
+    depends_on: [SEC-TEST-001]
+    affected_artifacts: ["src/**/*.sol", "test/**"]
+    remediation: Add staleness/bounds validation and adversarial oracle tests.
+
+  # ----------------------------------------------------------------- EXT ----
+  - id: SEC-EXT-001
+    version: 1
+    category: EXT
+    severity: high
+    title: External call results are handled
+    objective: >
+      No external call result (low-level call success flag, ERC20 transfer
+      return) is ignored where failure must matter.
+    applicability:
+      requires_features: [uses_external_calls]
+      file_globs: ["src/**/*.sol"]
+    procedure:
+      - type: automated
+        adapter: slither
+        adapter_args: { detectors: "unchecked-transfer,unchecked-lowlevel,unchecked-send", fail_on: medium }
+        description: Run Slither unchecked-call detectors; zero untriaged findings allowed.
+    acceptance_criteria:
+      - No untriaged unchecked-call findings at medium or above.
+    required_evidence: [static_analysis_output]
+    verification: automated
+    depends_on: [SEC-TEST-001]
+    affected_artifacts: ["src/**/*.sol"]
+    remediation: Check return values / use SafeERC20-style wrappers; triage true negatives with justification.
+    references:
+      - "SWC-104"
+
+  # -------------------------------------------------------------- UPGRADE ---
+  - id: SEC-UPGRADE-001
+    version: 1
+    category: UPGRADE
+    severity: critical
+    title: Initializers cannot be re-run or front-run
+    objective: >
+      Implementation and proxy initializers are protected against double
+      initialization and against initialization by unauthorized parties.
+    applicability:
+      requires_features: [is_upgradeable]
+      file_globs: ["src/**/*.sol"]
+    procedure:
+      - type: agent_analysis
+        description: Locate every initializer; verify initializer guards and constructor-disabling of implementations; cite file:line.
+      - type: automated
+        adapter: forge_test
+        adapter_args: { match_test: "test.*[Ii]nitializ", allow_empty: false }
+        description: Tests proving re-initialization and unauthorized initialization revert.
+      - type: automated
+        adapter: source_capture
+        adapter_args: { globs: ["src/**/*.sol"] }
+        description: Capture the upgradeable sources with content hashes.
+    acceptance_criteria:
+      - All initializers guarded; implementation contracts cannot be initialized directly.
+      - Re-init and unauthorized-init tests pass.
+    required_evidence: [reasoning_note, test_execution, source_reference]
+    verification: hybrid
+    depends_on: [SEC-TEST-001]
+    affected_artifacts: ["src/**/*.sol", "test/**"]
+    remediation: Add initializer guards and _disableInitializers() in implementation constructors.
+
+  # ---------------------------------------------------------------- ECON ----
+  - id: SEC-ECON-001
+    version: 1
+    category: ECON
+    severity: high
+    title: Flashloan-amplified manipulation analyzed
+    objective: >
+      Attacks where the attacker's capital is amplified by flashloans (price
+      manipulation, governance capture, share-price inflation) are analyzed and
+      shown ineffective or explicitly accepted as risk.
+    applicability:
+      requires_features: [has_economic_mechanism]
+    procedure:
+      - type: agent_analysis
+        description: Model attacker with unbounded intra-transaction capital; walk each value-bearing mechanism; document why manipulation is unprofitable or impossible.
+      - type: human_review
+        description: A human reviews the economic argument (economic reasoning is not reliably automatable).
+    acceptance_criteria:
+      - Written analysis covers every value-bearing mechanism against a flashloan-capable attacker.
+      - A named human reviewer accepted the analysis.
+    required_evidence: [reasoning_note, human_review_note]
+    verification: manual
+    human_review_required: true
+    depends_on: [SEC-PROC-001]
+    affected_artifacts: ["src/**/*.sol", ".security/threat-model.yaml"]
+    remediation: Introduce manipulation resistance (TWAP, caps, virtual shares) or record accepted risk in the threat model.
+
+  # ----------------------------------------------------------------- DOS ----
+  - id: SEC-DOS-001
+    version: 1
+    category: DOS
+    severity: medium
+    title: No unbounded loops over attacker-influenced sets
+    objective: >
+      No function iterates over a data structure whose size an attacker can
+      grow, where iteration failure blocks critical operations.
+    applicability:
+      file_globs: ["src/**/*.sol"]
+    procedure:
+      - type: automated
+        adapter: slither
+        adapter_args: { detectors: "calls-loop,costly-loop", fail_on: medium }
+        description: Run Slither loop detectors.
+      - type: agent_analysis
+        description: For each loop, state who controls the iterated set's size and the worst-case gas; cite file:line.
+    acceptance_criteria:
+      - No untriaged loop findings; every loop's growth is bounded or not attacker-influenced.
+    required_evidence: [static_analysis_output, reasoning_note]
+    verification: hybrid
+    blocking_allowed: true
+    depends_on: [SEC-TEST-001]
+    affected_artifacts: ["src/**/*.sol"]
+    remediation: Replace iteration with pull-based patterns or bound set sizes.
+    references:
+      - "SWC-128"
+
+  # ------------------------------------------------------- STATIC overall ---
+  - id: SEC-TEST-005
+    version: 1
+    category: TEST
+    severity: high
+    title: Static analysis executed and triaged
+    objective: >
+      Slither ran over the full codebase at the current commit; every finding at
+      medium+ severity is either fixed or triaged with written justification.
+    applicability:
+      always: true
+    procedure:
+      - type: automated
+        adapter: slither
+        adapter_args: { detectors: default, fail_on: medium }
+        description: Full Slither run with JSON output captured as evidence; untriaged medium+ findings fail.
+    acceptance_criteria:
+      - Slither completes successfully.
+      - Zero untriaged findings at medium or above.
+    required_evidence: [static_analysis_output]
+    verification: automated
+    depends_on: [SEC-TEST-001]
+    affected_artifacts: ["src/**/*.sol", "slither.config.json", "slither.db.json"]
+    remediation: Fix findings or triage them in slither.db.json with justification tracked in review.
