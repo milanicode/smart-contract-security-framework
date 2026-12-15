@@ -11,6 +11,45 @@ documented here. The framework follows [Semantic Versioning](https://semver.org/
 
 Check IDs are never reused or renamed. Checks are deprecated, not deleted.
 
+## [0.2.1] - 2026-12-15
+
+### Fixed
+
+- `forge_test` no longer counts skipped tests as executed. A filter whose
+  matched tests are all skipped is treated exactly like an empty match.
+- `forge_test` with `allow_empty: true` no longer emits test-typed evidence
+  (`test_execution`, `exploit_test`, `fuzz_execution`) when nothing ran. The
+  run is recorded as `command_output`, so the 32 checks that require test
+  evidence stay UNVERIFIED until matching tests exist. Previously they could
+  reach PASS with zero tests.
+- `forge_test` treats forge's plain-text "No tests found" output as an empty
+  match instead of a JSON parse failure, which had made every `allow_empty`
+  step FAIL against a real toolchain.
+- A step's `profile` now sets `FOUNDRY_PROFILE` for that forge process only;
+  it used to leak into the parent environment and every later step.
+- `uv.lock` matches the package version again, so `uv sync --locked` works.
+
+### Changed
+
+- `SEC-TEST-004` (exploit-regression tests) is now version 2. A project with
+  no resolved exploitable findings may legitimately have zero exploit tests,
+  so the check requires the analysis note instead of `exploit_test` evidence;
+  failing exploit tests still fail the check. Existing PASS records for it go
+  stale and must be re-verified, as for any check-definition change.
+- Third-party source copies (the Cyfrin/Solodit checklist and the DeFiHackLabs
+  incident index, plus files derived from them) were removed from `corpus/`.
+  The sources are referenced by URL in `corpus/SOURCES.yaml` and downloaded to
+  the gitignored `corpus/.cache/` during a knowledge refresh.
+- Known limitations now state that agent analysis may be written by the agent
+  under review and that human review is attributed, not authenticated.
+
+### Added
+
+- CI for the framework repository itself (`.github/workflows/ci.yml`): lint,
+  hermetic tests, and integration tests against pinned Foundry and Slither.
+- Hermetic tests for the `forge_test` acceptance rules
+  (`tests/test_foundry_adapter.py`).
+
 ## [0.2.0] - 2026-09-14
 
 ### Added

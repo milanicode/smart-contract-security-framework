@@ -18,8 +18,8 @@ on:
     branches: [main]
 
 env:
-  FRAMEWORK_REPO: "your-org/smart-contract-security-framework"
-  FRAMEWORK_REF: "v0.1.0" # pin the framework version your project targets
+  FRAMEWORK_REPO: "milanicode/smart-contract-security-framework"
+  FRAMEWORK_REF: "v0.2.1" # pin the framework version your project targets
 
 jobs:
   security-gate:

@@ -1,0 +1,56 @@
+# CI for the framework itself: lint, the hermetic enforcement suite, and the
+# integration suite against the real toolchain (Foundry + Slither) on the
+# deliberately flawed fixture. This is separate from
+# integrations/ci/github-actions-security.yml, which is the template that
+# projects USING the framework copy into their own repositories.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hermetic:
+    name: Lint + hermetic tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v7
+
+      - name: Install (locked)
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check src tests
+
+      - name: Hermetic tests (no external tools)
+        run: uv run pytest -q -m "not integration"
+
+  integration:
+    name: Integration tests (Foundry + Slither)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v7
+
+      - name: Install (locked)
+        run: uv sync --locked
+
+      - name: Install Foundry (pinned)
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.5.1
+
+      - name: Install Slither (pinned)
+        run: uv tool install slither-analyzer==0.11.6
+
+      - name: Integration tests
+        run: uv run pytest -q -m integration
