@@ -4,16 +4,24 @@ forge_test args:
 - match_test / match_contract / match_path: forwarded as forge filters
 - require_kind: 'invariant' | 'fuzz' | None — evidence typing and sanity checks
 - evidence_type: explicit override of the evidence item type
-- allow_empty: if false (default), zero matched tests fails the step — an
-  agent cannot satisfy a check by pointing it at tests that do not exist.
-- profile: FOUNDRY_PROFILE to use
+- allow_empty: if false (default), zero executed tests fails the step. If
+  true, the step does not fail, but the run is recorded as plain
+  ``command_output`` ("0 tests executed"), never as test-typed evidence. A
+  check that requires ``test_execution``/``exploit_test``/``fuzz_execution``
+  therefore stays UNVERIFIED until real tests exist: absent tests can never
+  count as test evidence.
+- profile: FOUNDRY_PROFILE for this run only (the parent environment is not
+  modified).
+
+Skipped tests (e.g. ``vm.skip``) are reported but never counted as executed:
+a suite whose matched tests are all skipped is treated exactly like an empty
+match.
 
 The full ``forge test --json`` output is stored as an evidence artifact so the
 result can be audited and replayed later.
 """
 
 import json
-import os
 from typing import Any
 
 from sfsec.adapters import AdapterResult, RunContext
@@ -72,19 +80,28 @@ def forge_test(ctx: RunContext, args: dict[str, Any]) -> AdapterResult:
             cmd += [flag, str(args[key])]
 
     env_profile = args.get("profile")
-    if env_profile:
-        os.environ["FOUNDRY_PROFILE"] = str(env_profile)
-    res = run(cmd, cwd=ctx.project.root)
+    env_overrides = {"FOUNDRY_PROFILE": str(env_profile)} if env_profile else None
+    res = run(cmd, cwd=ctx.project.root, env_overrides=env_overrides)
 
-    total = failures = 0
+    total = failures = skipped = 0
     failed_names: list[str] = []
+    skipped_names: list[str] = []
     parse_error: str | None = None
+    stdout = res.stdout or ""
+    # forge prints plain text, not JSON, when a filter matches nothing
+    # (e.g. "No tests found in project!" / "No tests match the provided pattern").
+    if res.exit_code == 0 and stdout.lstrip().startswith("No tests"):
+        stdout = "{}"
     try:
-        payload = json.loads(res.stdout or "{}")
+        payload = json.loads(stdout or "{}")
         for suite, suite_data in payload.items():
             for test_name, result in (suite_data.get("test_results") or {}).items():
                 total += 1
-                if result.get("status") not in ("Success", "Skipped"):
+                status = result.get("status")
+                if status == "Skipped":
+                    skipped += 1
+                    skipped_names.append(f"{suite}::{test_name}")
+                elif status != "Success":
                     failures += 1
                     failed_names.append(f"{suite}::{test_name}")
     except (json.JSONDecodeError, AttributeError) as e:
@@ -101,20 +118,32 @@ def forge_test(ctx: RunContext, args: dict[str, Any]) -> AdapterResult:
         problems.append(f"forge test exited {res.exit_code} without reporting test failures")
     if failures:
         problems.append(f"{failures} failing test(s): {', '.join(failed_names[:10])}")
-    if total == 0 and not allow_empty:
+    executed = total - skipped
+    filters = {k: v for k, v in args.items() if k.startswith("match")}
+    if executed == 0 and not allow_empty:
         problems.append(
-            "no tests matched the filter "
-            f"({ {k: v for k, v in args.items() if k.startswith('match')} }); "
-            "absent tests cannot count as evidence"
+            f"no tests executed for filter {filters} "
+            f"({total} matched, {skipped} skipped); "
+            "absent or skipped tests cannot count as evidence"
         )
 
-    ev_type = args.get("evidence_type") or _DEFAULT_EVIDENCE_TYPE.get(
-        args.get("require_kind"), "test_execution"
-    )
+    if executed == 0:
+        # Record that the run happened, but never as test evidence.
+        ev_type = "command_output"
+    else:
+        ev_type = args.get("evidence_type") or _DEFAULT_EVIDENCE_TYPE.get(
+            args.get("require_kind"), "test_execution"
+        )
+    summary = f"forge test: {executed} executed, {failures} failed, {skipped} skipped"
+    if executed == 0:
+        summary += " (no test evidence: nothing executed)"
+    summary += f", exit={res.exit_code}"
+    if skipped_names:
+        summary += f"; skipped: {', '.join(skipped_names[:10])}"
     evidence = {
         "type": ev_type,
         "class": "deterministic",
-        "summary": f"forge test: {total} executed, {failures} failed, exit={res.exit_code}",
+        "summary": summary,
         "command": res.command,
         "exit_code": res.exit_code,
         "tool": {"name": "forge", "version": tool_version("forge")},

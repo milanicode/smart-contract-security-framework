@@ -1,5 +1,6 @@
 """Shared subprocess execution for adapters: capture everything, hide nothing."""
 
+import os
 import shutil
 import subprocess
 from dataclasses import dataclass
@@ -25,10 +26,19 @@ def which(binary: str) -> str | None:
     return shutil.which(binary)
 
 
-def run(cmd: list[str], cwd: Path, timeout: int = 1800) -> ExecResult:
+def run(
+    cmd: list[str],
+    cwd: Path,
+    timeout: int = 1800,
+    env_overrides: dict[str, str] | None = None,
+) -> ExecResult:
+    """Run a command. ``env_overrides`` apply to this child process only; the
+    parent environment is never mutated, so one step cannot leak settings
+    (e.g. FOUNDRY_PROFILE) into the next."""
     started = now_iso()
+    env = {**os.environ, **env_overrides} if env_overrides else None
     proc = subprocess.run(
-        cmd, cwd=str(cwd), capture_output=True, text=True, timeout=timeout
+        cmd, cwd=str(cwd), capture_output=True, text=True, timeout=timeout, env=env
     )
     return ExecResult(
         command=" ".join(cmd),

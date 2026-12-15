@@ -217,7 +217,7 @@ checks:
   - methodology/INVARIANT-METHODOLOGY.md
   - https://book.getfoundry.sh/forge/invariant-testing
 - id: SEC-TEST-004
-  version: 1
+  version: 2
   category: TEST
   severity: high
   title: Exploit-regression tests exist for resolved findings
@@ -240,10 +240,10 @@ checks:
     description: Cross-check ledger findings marked resolved against test/exploits/ contents; list any
       resolved exploitable finding lacking a regression test.
   acceptance_criteria:
-  - All exploit-regression tests pass.
-  - No resolved exploitable finding lacks a regression test.
+  - All exploit-regression tests pass (a failing exploit test fails the check).
+  - No resolved exploitable finding lacks a regression test. A project with no resolved exploitable
+    findings may legitimately have zero exploit tests; the analysis must say so explicitly.
   required_evidence:
-  - exploit_test
   - reasoning_note
   verification: hybrid
   affected_artifacts:
