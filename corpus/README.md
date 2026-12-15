@@ -1,21 +1,22 @@
-# Working corpus (Phase 2)
+# Working corpus
 
-Normalized source material used to author `specification/SECURITY-CHECKLIST.yaml`
-and `specification/COVERAGE-MAP.yaml`. Raw upstream files may be refreshed;
-authored checks are the durable artifact.
+The checks in `specification/SECURITY-CHECKLIST.yaml` and the coverage map in
+`specification/COVERAGE-MAP.yaml` were authored from public research sources.
+This folder keeps the bibliography, not the sources themselves: third-party
+material (the Cyfrin/Solodit audit checklist, the DeFiHackLabs incident index)
+is referenced by URL and is not redistributed here. The authored checks are
+the durable artifact.
 
 ## Contents
 
-| File | Source | Notes |
-|------|--------|-------|
-| `SOURCES.yaml` | Index of Tier 1–3 URLs and retrieval dates | Canonical bibliography |
-| `solodit-checklist.json` | Cyfrin/audit-checklist | Machine-readable Solodit items (~370 leaves) |
-| `solodit-flat.yaml` | Derived | Flattened id/question/path for authoring |
-| `defihacklabs-readme.md` | SunWeb3Sec/DeFiHackLabs | Incident list + PoC index |
-| `defihacklabs-incidents.yaml` | Derived | Parsed incident titles by date |
-| `defihacklabs-classified.yaml` | Derived | Heuristic vector tags for coverage mapping |
-| `owasp-top10-2026.md` | OWASP SCS / Top 10 : 2026 | Ranked categories SC01–SC10 |
+| File | What it is |
+| ---- | ---------- |
+| `SOURCES.yaml` | Bibliography of every source with URL and retrieval date |
+| `owasp-top10-2026.md` | Short summary of the OWASP Smart Contract Top 10 : 2026 ranking (category names only) |
 
-## Refresh
+## Refreshing
 
-See `docs/EXTENDING.md` § Quarterly knowledge refresh.
+When you refresh the knowledge base, download the sources listed in
+`SOURCES.yaml` into `corpus/.cache/`. That folder is gitignored, so working
+copies never end up in the repository. The procedure is in
+[`docs/EXTENDING.md`](../docs/EXTENDING.md#quarterly-knowledge-refresh).

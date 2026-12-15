@@ -48,3 +48,6 @@ Thumbs.db
 *.log
 .tmp/
 .sfsec-framework/
+
+# Third-party research sources downloaded during a knowledge refresh
+corpus/.cache/

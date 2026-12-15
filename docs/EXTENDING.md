@@ -96,8 +96,10 @@ after every checklist edit.
 
 On a quarterly cadence (or after a novel high-impact incident class):
 
-1. Refresh `corpus/` sources (Solodit JSON, DeFiHackLabs README index, OWASP
-   SCS pages, DefiLlama/Blockaid/Hacken summaries).
+1. Download the sources listed in `corpus/SOURCES.yaml` (Solodit JSON,
+   DeFiHackLabs README index, OWASP SCS pages, DefiLlama/Blockaid/Hacken
+   summaries) into the gitignored `corpus/.cache/`, and update retrieval dates
+   in `SOURCES.yaml`. Do not commit third-party copies.
 2. Diff new incident vector families against `COVERAGE-MAP.yaml`.
 3. For each uncovered class: add check(s) with new `SEC-<CAT>-NNN` IDs, add an
    attack-pattern skeleton if exploitable on-chain, and update the coverage map

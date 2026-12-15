@@ -131,15 +131,16 @@ the drain no longer works and stays in the tree as a regression.
 
 ### 2.9 Corpus
 
-**Definition:** The `corpus/` directory: normalized research material
-(source indexes, flattened checklists, parsed incident lists, a bibliography
-in `SOURCES.yaml`) used to *author* the knowledge base. It is maintainer
+**Definition:** The `corpus/` directory: the bibliography (`SOURCES.yaml`)
+of the research sources used to *author* the knowledge base. It is maintainer
 input, not runtime input — no command reads it, and target projects never
-interact with it.
+interact with it. Third-party sources are referenced by URL and are not
+redistributed; maintainers download them into the gitignored `corpus/.cache/`
+when refreshing.
 
-**Example:** `corpus/solodit-flat.yaml` flattens the 370 Solodit audit
-questions into one list with IDs and remediation text, which the authoring
-pass distilled into schema-conforming checks.
+**Example:** the 370 questions of the Cyfrin/Solodit audit checklist were
+flattened into one working list during authoring and distilled into
+schema-conforming checks; only the resulting checks are kept in the repository.
 
 ### 2.10 Checklist linter
 
@@ -183,7 +184,7 @@ Everything v0.2 added, by artifact:
 | Coverage map | `docs/COVERAGE.md`, `specification/COVERAGE-MAP.yaml` | Top 10 : 2026 and incident-vector → check ID mapping, with explicit out-of-scope entries |
 | Attack-pattern library | `integrations/foundry/attack-patterns/` | 13 exploit-test skeletons + README with family → check mapping |
 | Checklist linter | `tests/test_checklist_lint.py` | 10 structural-integrity tests over the knowledge base |
-| Corpus | `corpus/` | Source bibliography and normalized indexes (Solodit, OWASP, DeFiHackLabs) |
+| Corpus | `corpus/` | Source bibliography (Solodit, OWASP, DeFiHackLabs) referenced by URL |
 | Refresh procedure | `docs/EXTENDING.md` | Quarterly knowledge-refresh process |
 | Fixture update | `fixtures/flawed-vault/.security/config.yaml` | New flags enabled for applicability testing |
 | Release metadata | `VERSION`, `CHANGELOG.md`, `pyproject.toml` | 0.1.0 → 0.2.0 (MINOR: data only, no engine or schema-breaking changes) |

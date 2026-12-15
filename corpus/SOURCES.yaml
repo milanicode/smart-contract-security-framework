@@ -26,8 +26,8 @@ tier2:
   - id: solodit-checklist
     title: Cyfrin / Solodit aggregated audit checklist
     url: https://github.com/Cyfrin/audit-checklist
-    local: corpus/solodit-checklist.json
     leaf_count: 370
+    notes: Referenced by URL only. Fetch locally into corpus/.cache/ (gitignored) when refreshing.
   - id: tob-bsc
     title: Trail of Bits building-secure-contracts
     url: https://github.com/crytic/building-secure-contracts
@@ -39,8 +39,9 @@ tier3:
   - id: defihacklabs
     title: DeFiHackLabs incident PoC repository
     url: https://github.com/SunWeb3Sec/DeFiHackLabs
-    local: corpus/defihacklabs-readme.md
-    notes: Runnable Foundry PoCs; referenced by URL only (not vendored).
+    notes: >
+      Runnable Foundry PoCs; referenced by URL only (not vendored). Fetch the
+      incident index into corpus/.cache/ (gitignored) when refreshing.
   - id: defillama-hacks
     title: DefiLlama hacks database
     url: https://defillama.com/hacks
