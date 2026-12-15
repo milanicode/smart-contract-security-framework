@@ -130,6 +130,15 @@ the runner produces EV; the gate and report consume the ledger.
 - **Analysis evidence is only as good as the reviewer.** The framework enforces
   that analysis is present, attributed, and structured; it cannot verify the
   reasoning is correct. This is inherent and is stated in every report.
+- **Agent analysis can be written by the same agent doing the work.** A hybrid
+  check needs an analysis file in addition to its deterministic evidence; the
+  framework hashes and attributes that file but does not judge it. The
+  deterministic half (tests, static analysis) is what CI can re-execute; the
+  analysis half is what a human reviewer must read.
+- **Human review is attributed, not authenticated.** `--reviewed-by` records a
+  name; nothing proves that person wrote the review. Until signed records
+  (DSSE) exist, require human-review records to arrive through a pull request
+  reviewed by that person, so the git host provides the authentication.
 - **Coverage is bounded by the checklist.** In this phase the checklist is a
   seed set. Absence of a FAIL means "the listed checks passed," never "no
   vulnerabilities exist." Reports say exactly this.

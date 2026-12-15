@@ -1,13 +1,17 @@
 # Smart Contract Security Verification Framework
 
+[![ci](https://github.com/milanicode/smart-contract-security-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/milanicode/smart-contract-security-framework/actions/workflows/ci.yml)
+
 A reusable, **model-independent** system for repeatable security verification of
 EVM smart contracts, designed for AI coding agents, deterministic tooling,
 CI/CD, and human reviewers to share one source of truth.
 
 Its central principle: **an assertion that a check was performed is never
 evidence.** Security status is fail-closed, evidence-based, reproducible,
-traceable, versioned, and machine-readable — and it can reject an invalid
-security state without trusting any AI.
+traceable, versioned, and machine-readable. Automated evidence is re-executed
+in CI rather than trusted, so an AI agent cannot talk its way to a PASS; what an
+agent or reviewer *writes* is recorded and attributed, and judging it remains a
+human job (see [Known limitations](docs/ARCHITECTURE.md#known-limitations)).
 
 > **New here? Read [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)** — a
 > plain-language overview for any developer, no blockchain background needed.
@@ -38,7 +42,7 @@ security state without trusting any AI.
   capture, and traceability — each reports availability and BLOCKs rather than
   skipping.
 - **Cursor rules + AGENTS.md** encoding the security contract for any AI model.
-- **CI workflow** that independently re-verifies the repository.
+- **CI workflow template** (`integrations/ci/`) that independently re-verifies a project using the framework.
 - **A deliberately flawed fixture** and a test suite proving the framework
   rejects invalid states (missing evidence, false PASS, stale results, broken
   ledger, missing threat model, and more).
@@ -74,7 +78,7 @@ fixtures/        A flawed project + fixed patch for enforcement testing
 tests/           Framework self-tests (hermetic + integration)
 docs/            HOW-IT-WORKS, WHAT-IS-NEW-IN-0.2, ARCHITECTURE, INSTALLATION,
                  USAGE, EXTENDING, COVERAGE, COMPATIBILITY
-corpus/          Research indexes used to author the checklist (not runtime)
+corpus/          Bibliography of the research sources behind the checklist
 ```
 
 ## Guarantees

@@ -27,9 +27,11 @@ def test_phase2_feature_flags_make_new_categories_applicable(temp_project):
 
 def test_coverage_map_lists_all_top10(temp_project):
     import yaml
+
     from sfsec import framework
 
-    cov = yaml.safe_load((framework.FRAMEWORK_ROOT / "specification" / "COVERAGE-MAP.yaml").read_text())
+    cov_path = framework.FRAMEWORK_ROOT / "specification" / "COVERAGE-MAP.yaml"
+    cov = yaml.safe_load(cov_path.read_text())
     ids = {e["id"] for e in cov["owasp_sc_top10_2026"]}
     assert ids == {f"SC0{i}:2026" for i in range(1, 10)} | {"SC10:2026"}
     assert cov["out_of_scope_or_partial"]
